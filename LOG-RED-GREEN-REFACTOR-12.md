@@ -68,3 +68,55 @@ Test Suites: 3 passed, 3 total
 Tests:       49 passed, 49 total
 ```
 
+## Ciclo 3 — cotas (maior resto), escala do tempo e composição (`exam-quotas`, `exam-duration`, `exam-composition`)
+
+```
+$ npx nx test quiz-domain --skip-nx-cache --output-style=static -- exam-quotas|exam-duration|exam-composition   # RED
+  ● computeDomainQuotas — maior resto, aritmética inteira (ADR-008 item 3) › Exemplo A do ADR-008: 65 questões, pesos 30/26/24/20 -> 19/17/16/13
+  ● computeDomainQuotas — maior resto, aritmética inteira (ADR-008 item 3) › Exemplo B do ADR-008: 25 questões, empate de resto entre C e D, ganha o maior peso -> 9/7/6/3
+  ● computeDomainQuotas — maior resto, aritmética inteira (ADR-008 item 3) › fixture fictício: 25 questões, pesos 40/28/20/12 -> 10/7/5/3 sem frações
+  ● computeDomainQuotas — maior resto, aritmética inteira (ADR-008 item 3) › 65 x 24% = 15,6 resolve pelo maior resto
+  ● computeDomainQuotas — maior resto, aritmética inteira (ADR-008 item 3) › returns the quotas with their domain ids, in the input order
+  ● computeDomainQuotas — maior resto, aritmética inteira (ADR-008 item 3) › breaks a tie of remainder AND weight by the smallest domain code (alphabetical)
+  ● computeDomainQuotas — maior resto, aritmética inteira (ADR-008 item 3) › breaks a tie of remainder by the heavier weight even if it comes last in the input
+  ● computeDomainQuotas — maior resto, aritmética inteira (ADR-008 item 3) › gives extra questions to several domains when more than one is missing
+  ● computeDomainQuotas — maior resto, aritmética inteira (ADR-008 item 3) › always adds up to the exam size
+  ● computeDomainQuotas — maior resto, aritmética inteira (ADR-008 item 3) › is deterministic: the same input gives the same output
+  ● computeDomainQuotas — maior resto, aritmética inteira (ADR-008 item 3) › accepts a zero weight (the domain gets no question)
+  ● computeDomainQuotas — maior resto, aritmética inteira (ADR-008 item 3) › a single domain gets all the questions
+  ● computeDomainQuotas — maior resto, aritmética inteira (ADR-008 item 3) › rejects size 0
+  ● computeDomainQuotas — maior resto, aritmética inteira (ADR-008 item 3) › rejects size -3
+  ● computeDomainQuotas — maior resto, aritmética inteira (ADR-008 item 3) › rejects size 2.5
+  ● computeDomainQuotas — maior resto, aritmética inteira (ADR-008 item 3) › rejects weights that do not add up to 100, and no domains
+  ● Test suite failed to run
+  ● examDurationMinutes — escala do tempo da prova (pendência do AGENT.md) › 25 of 25 with 30 minutes is the profile time, no scaling
+  ● examDurationMinutes — escala do tempo da prova (pendência do AGENT.md) › 25 of 65 with 90 minutes rounds 34,6 up to 35
+  ● examDurationMinutes — escala do tempo da prova (pendência do AGENT.md) › 65 of 65 with 90 minutes is 90
+  ● examDurationMinutes — escala do tempo da prova (pendência do AGENT.md) › 1 of 65 with 90 minutes rounds 1,38 up to 2
+  ● examDurationMinutes — escala do tempo da prova (pendência do AGENT.md) › an exact division does not add one minute (30 x 10 / 25 = 12)
+  ● examDurationMinutes — escala do tempo da prova (pendência do AGENT.md) › never returns less than 1 minute for a valid input
+  ● examDurationMinutes — escala do tempo da prova (pendência do AGENT.md) › is exact with huge numbers (no floating point error)
+  ● examDurationMinutes — escala do tempo da prova (pendência do AGENT.md) › rejects duration 0, size 25, total 25
+  ● examDurationMinutes — escala do tempo da prova (pendência do AGENT.md) › rejects duration 30, size 0, total 25
+  ● examDurationMinutes — escala do tempo da prova (pendência do AGENT.md) › rejects duration 30, size 25, total 0
+  ● examDurationMinutes — escala do tempo da prova (pendência do AGENT.md) › rejects duration -30, size 25, total 25
+  ● examDurationMinutes — escala do tempo da prova (pendência do AGENT.md) › rejects duration 30, size 2.5, total 25
+  ● examDurationMinutes — escala do tempo da prova (pendência do AGENT.md) › rejects duration 30, size 26, total 25
+Test Suites: 3 failed, 3 total
+Tests:       29 failed, 29 total
+```
+
+```
+$ npx nx test quiz-domain --skip-nx-cache --output-style=static -- exam-quotas|exam-duration|exam-composition   # GREEN, tentativa 1: erro de compilação TS2737 (literal BigInt não existe no target do tsconfig); corrigido com BigInt(1) na tentativa 2
+  ● Test suite failed to run
+    src/lib/exam-duration.ts:21:80 - error TS2737: BigInt literals are not available when targeting lower than ES2020.
+Test Suites: 1 failed, 2 passed, 3 total
+Tests:       26 passed, 26 total
+```
+
+```
+$ npx nx test quiz-domain --skip-nx-cache --output-style=static -- exam-quotas|exam-duration|exam-composition   # GREEN, tentativa 2
+Test Suites: 3 passed, 3 total
+Tests:       39 passed, 39 total
+```
+

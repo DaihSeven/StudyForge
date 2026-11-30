@@ -30,7 +30,9 @@ export type InvalidExamCode =
   | 'SIZE_ABOVE_EXAM_TOTAL'
   | 'INSUFFICIENT_DOMAIN_QUESTIONS'
   | 'INVALID_QUOTA_INPUT'
-  | 'INVALID_DURATION_INPUT';
+  | 'INVALID_DURATION_INPUT'
+  | 'EMPTY_EXAM'
+  | 'DOMAIN_QUOTA_MISMATCH';
 
 /** Erro de uma regra do núcleo de simulado. O `code` é o contrato estável; `details` ajuda quem mostra o erro (ex.: qual domínio falta). */
 export class InvalidExamError extends DomainError<InvalidExamCode> {
