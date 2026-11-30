@@ -44,6 +44,15 @@
       ],
       "@studyforge/identity/infra": [
         "./libs/identity/infra/src/index.ts"
+      ],
+      "@studyforge/quiz/domain": [
+        "./libs/quiz/domain/src/index.ts"
+      ],
+      "@studyforge/quiz/application": [
+        "./libs/quiz/application/src/index.ts"
+      ],
+      "@studyforge/quiz/infra": [
+        "./libs/quiz/infra/src/index.ts"
       ]
     }
   },

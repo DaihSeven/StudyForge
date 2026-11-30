@@ -6,3 +6,4 @@ export * from './lib/question-type-choices';
 export * from './lib/exam-attempt.schema';
 export * from './lib/exam-profile.schema';
 export * from './lib/exam-question.schema';
+export * from './lib/exam-attempt-api.schema';

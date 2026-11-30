@@ -1,0 +1,39 @@
+{
+  "name": "quiz-infra",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/quiz/infra/src",
+  "projectType": "library",
+  "tags": [
+    "scope:quiz",
+    "type:infra"
+  ],
+  "targets": {
+    "build": {
+      "executor": "@nx/js:tsc",
+      "outputs": [
+        "{options.outputPath}"
+      ],
+      "options": {
+        "outputPath": "dist/libs/quiz/infra",
+        "tsConfig": "libs/quiz/infra/tsconfig.lib.json",
+        "packageJson": "libs/quiz/infra/package.json",
+        "main": "libs/quiz/infra/src/index.ts",
+        "assets": [
+          "libs/quiz/infra/*.md"
+        ]
+      }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "options": {
+        "commands": [
+          "tsc --noEmit -p libs/quiz/infra/tsconfig.lib.json",
+          "tsc --noEmit -p libs/quiz/infra/tsconfig.spec.json"
+        ],
+        "parallel": false,
+        "cwd": "{workspaceRoot}"
+      }
+    }
+  }
+}

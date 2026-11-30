@@ -1,0 +1,39 @@
+{
+  "name": "quiz-application",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/quiz/application/src",
+  "projectType": "library",
+  "tags": [
+    "scope:quiz",
+    "type:application"
+  ],
+  "targets": {
+    "build": {
+      "executor": "@nx/js:tsc",
+      "outputs": [
+        "{options.outputPath}"
+      ],
+      "options": {
+        "outputPath": "dist/libs/quiz/application",
+        "tsConfig": "libs/quiz/application/tsconfig.lib.json",
+        "packageJson": "libs/quiz/application/package.json",
+        "main": "libs/quiz/application/src/index.ts",
+        "assets": [
+          "libs/quiz/application/*.md"
+        ]
+      }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "options": {
+        "commands": [
+          "tsc --noEmit -p libs/quiz/application/tsconfig.lib.json",
+          "tsc --noEmit -p libs/quiz/application/tsconfig.spec.json"
+        ],
+        "parallel": false,
+        "cwd": "{workspaceRoot}"
+      }
+    }
+  }
+}

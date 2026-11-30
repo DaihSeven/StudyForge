@@ -3,7 +3,7 @@ import { SimuladoScreen } from '../../components/simulado-screen';
 
 export const metadata = { title: 'Simulado — StudyForge' };
 
-/** TEMPORÁRIO (Fatia 1): simulado com fixture FICTÍCIO de 25 questões, sem API e sem persistência. */
+/** Simulado: a tentativa vive na API (contexto quiz); o exame servido é FICTÍCIO até o banco geral (Fatia 4). */
 export default function SimuladoPage() {
   return (
     <>

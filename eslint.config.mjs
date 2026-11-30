@@ -100,15 +100,20 @@ export default [
                             sourceTag: "scope:import",
                             onlyDependOnLibsWithTags: ["scope:import", "scope:shared"]
                         },
+                        // quiz: só quiz ou shared (nunca import/identity)
+                        {
+                            sourceTag: "scope:quiz",
+                            onlyDependOnLibsWithTags: ["scope:shared", "scope:quiz"]
+                        },
                         // identity: só identity ou shared (nunca import/quiz)
                         {
                             sourceTag: "scope:identity",
                             onlyDependOnLibsWithTags: ["scope:shared", "scope:identity"]
                         },
-                        // api: compõe os contextos (import, identity) e o kernel compartilhado
+                        // api: compõe os contextos (import, identity, quiz) e o kernel compartilhado
                         {
                             sourceTag: "scope:api",
-                            onlyDependOnLibsWithTags: ["scope:shared", "scope:import", "scope:identity"]
+                            onlyDependOnLibsWithTags: ["scope:shared", "scope:import", "scope:identity", "scope:quiz"]
                         },
                         // web: só consome shared/contracts (CLAUDE.md, seção 2, regra 8); nunca domain, application ou infra
                         {

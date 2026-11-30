@@ -1,24 +1,26 @@
 import { useId, type Ref } from 'react';
-import type { ExamQuestion } from '@studyforge/shared/contracts';
+import type { ExamQuestionView } from '@studyforge/shared/contracts';
 import styles from './simulado-screen.module.css';
 
 interface QuestionViewProps {
-  readonly question: ExamQuestion;
+  readonly question: ExamQuestionView;
   readonly domainName: string;
   readonly index: number;
   readonly total: number;
   readonly selected: readonly string[];
   /** Estudo, depois de confirmar: a resposta trava e a tela mostra as corretas e a escolha do aluno. */
   readonly locked: boolean;
+  /** As letras corretas, que só existem na tela depois do feedback do servidor. */
+  readonly correctLetters: readonly string[];
   readonly onSelect: (letter: string) => void;
   readonly headingRef: Ref<HTMLHeadingElement>;
 }
 
-export function QuestionView({ question, domainName, index, total, selected, locked, onSelect, headingRef }: QuestionViewProps) {
+export function QuestionView({ question, domainName, index, total, selected, locked, correctLetters, onSelect, headingRef }: QuestionViewProps) {
   const ids = useId();
-  const multiple = question.type.correct > 1;
-  const hint = `Marque ${question.type.correct} ${question.type.correct === 1 ? 'alternativa' : 'alternativas'}`;
-  const full = selected.length >= question.type.correct;
+  const multiple = question.format.correct > 1;
+  const hint = `Marque ${question.format.correct} ${question.format.correct === 1 ? 'alternativa' : 'alternativas'}`;
+  const full = selected.length >= question.format.correct;
 
   return (
     <section className={styles.panel} aria-labelledby={`${ids}-heading`}>
@@ -36,7 +38,7 @@ export function QuestionView({ question, domainName, index, total, selected, loc
           {question.alternatives.map((alternative) => {
             const isSelected = selected.includes(alternative.letter);
             const disabled = locked || (multiple && full && !isSelected);
-            const right = locked && alternative.isCorrect;
+            const right = locked && correctLetters.includes(alternative.letter);
             return (
               <label key={alternative.letter} className={`${styles.alternative} ${right ? styles.alternativeRight : ''}`}>
                 <input

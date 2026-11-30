@@ -1,4 +1,8 @@
-{
+/**
+ * Exame FICTÍCIO (certificação, domínios, pesos, tempo e nota de corte inventados), movido do web na Fatia 3.
+ * Some quando houver o banco geral real (Fatia 4). É dado, não regra: quem valida é a `FictitiousExamSource`.
+ */
+export const FICTITIOUS_EXAM: unknown = {
   "fictitious": true,
   "notice": "FICTÍCIO: certificação, domínios, pesos, tempo e nota de corte são inventados para a Fatia 1. Não valem para nenhuma prova real.",
   "profile": {
@@ -903,4 +907,4 @@
       "explanation": "Muitos aparelhos dividem a mesma banda, e distância e paredes enfraquecem o sinal. Senha forte, nome da rede e atualização não deixam a rede lenta."
     }
   ]
-}
+};

@@ -9,31 +9,46 @@ As regras de produto estão em `docs/REGRAS_DO_PRODUTO.md`, que tem precedência
 em conflitos de produto e **não pode ser alterado por nenhuma sessão sem
 aprovação explícita da autora**. Este arquivo não repete essas regras.
 
-**Lógica de simulado temporária (Fatias 1 e 2).** Em `apps/web/src/lib` existem dois
-arquivos de regra de negócio marcados como `TEMPORÁRIO`, com testes, como exceção
-autorizada à regra 1 do `CLAUDE.md`: `simulado-scoring.ts` (pontuação tudo ou nada,
-resultado por domínio e aprovação com inteiros) e `simulado-session.ts` (regras dos
-modos estudo e prova, como reducer puro). São funções puras, **sem React**, para serem
-movidas como estão para `quiz/domain`. Os dois **saem na Fatia 3**. Os tipos locais
-(`simulado-types.ts`) foram **removidos na Fatia 2**: o web usa os tipos inferidos dos
-contratos Zod de `shared/contracts` (`ExamProfile`, `ExamQuestion`, `ExamAnswers`,
-`ExamMode`, `ExamResult`), que validam só estrutura. O fixture
-`src/lib/fixtures/simulado-ficticio.json` é **FICTÍCIO** (certificação, domínios, pesos,
-tempo e nota de corte inventados), é validado por esses contratos ao carregar e some
-quando houver o banco real. As regras de domínio sobre o fixture (pesos somam 100,
-cotas, tipo da questão no perfil, nº de corretas igual ao do tipo, letras em ordem,
-tamanho em `examSizes`) continuam como **testes** em `apps/web/specs/simulado-ficticio.spec.ts`
-e vão para `quiz/domain` na Fatia 3.
+**Núcleo do simulado (Fatia 3).** O contexto `quiz` existe (`libs/quiz/{domain,application,infra}`, tags `scope:quiz`).
+Em `quiz/domain` (TypeScript puro, com `types: []` e `...domainLayer`): `ExamProfile` (pesos somam 100, tamanhos, corte,
+formatos), `QuestionFormat` (alternativas e corretas, sem valor fixo), `ExamQuestion`, cotas por maior resto com o
+desempate do ADR-008 item 3, escala do tempo da prova, pontuação tudo ou nada e o agregado `ExamAttempt` (modos estudo e
+prova, prazo, envio automático, dono em dois tipos: do mentor com `organizationId`, geral do aluno sem organização).
+O quiz **não usa** `QuestionType` nem `QUESTION_TYPE_RULES`. Os arquivos temporários de `apps/web/src/lib`
+(`simulado-scoring.ts`, `simulado-session.ts`, `simulado-fixture.ts` e o JSON) **saíram**: a tentativa vive no servidor
+(repositório em memória; reiniciar a API perde as tentativas) e o web fala com `/api/exam-attempts` pelo proxy do Next,
+validando cada resposta com os contratos de `shared/contracts` (`exam-attempt-api.schema`). **A questão enviada ao
+navegador nunca leva `isCorrect` nem explicação antes da hora**: o gabarito só sai no feedback do estudo ou no resultado.
+O exame é o FICTÍCIO (certificação, domínios, pesos, tempo e nota de corte inventados), movido para
+`libs/quiz/infra/src/lib/exam-source/fictitious-exam.data.ts`, validado pelos contratos e pelo domínio ao carregar
+(falha alto se estiver inconsistente). Some quando o banco geral existir (Fatia 4).
+
+**Escala do tempo da prova (implementada na Fatia 3).** Em minutos, `ceil(tempo do perfil × tamanho do simulado ÷
+total de questões da prova real)`, em aritmética inteira (`examDurationMinutes`, `quiz/domain`).
+
+**Risco aceito até o Marco 3.2 (simulado sem autenticação).** Não há login. O aluno da tentativa geral é um **id de aluno
+de demonstração** na variável de ambiente **do servidor** `DEMO_STUDENT_ID` (nunca `NEXT_PUBLIC_*`: o navegador não escolhe
+nem vê quem é o aluno). Sem a variável, as rotas respondem 503 `DEMO_STUDENT_NOT_CONFIGURED` e a API avisa na subida. O id da
+tentativa é um **UUID v4 imprevisível**, e tentativa de outro aluno responde 404, igual a inexistente. Qualquer cliente que
+alcance a API age como esse aluno e o id da tentativa é a única barreira. Mesmo padrão do ADR-010 item 11: **não expor a API
+publicamente antes do Marco 3.2.**
 
 **Pendências do simulado (decisões da autora, não implementadas).**
-- **Fatia 3 — escala do tempo da prova:** o tempo do modo prova é proporcional ao tamanho
-  do simulado, arredondado para cima: `ceil(tempo do perfil × tamanho do simulado ÷ total
-  de questões da prova real)`. Hoje o fixture tem total 25 e tamanho 25, então o tempo é o
-  do perfil (30 min) sem escala; a fórmula não existe no código.
-- **Fatia 4 ou 5 — versão do guia na questão:** a questão **não carrega a versão do guia**
-  (`ExamQuestion` só tem `certificationCode` e `domainId`). Quando os domínios mudarem
-  entre versões do guia, as questões do banco vão exigir um **mapeamento** de domínio por
-  versão. Isso precisa ser decidido antes de o banco geral existir.
+- **Fatia 3b — remover `QuestionType` e `QUESTION_TYPE_RULES` de `shared/domain` (4 alternativas com 1 correta e 5 com 2):
+  acontece DEPOIS da Fatia 4**, porque depende da fonte de perfil que a Fatia 4 cria. Até lá, o contexto `import`, os
+  contratos de geração por IA (`generated-draft-question`, `generation-events`, `generate-draft-questions`,
+  `create-draft-question`, `question-type-choices`) e o Prisma (enum `QuestionType` e coluna `draft_questions.type`) **ficam
+  como estão**. Impacto mapeado: `DraftQuestion` e a validação do import, o use case de geração, o prompt e a tool do Groq,
+  o mock, a tela do mentor (`generate-drafts-screen`), e uma migração que troca o enum por colunas de formato com
+  preenchimento das linhas existentes.
+- **Fatia 4 ou 5 — versão do guia na questão:** a questão **não carrega a versão do guia** (`ExamQuestion` só tem
+  `certificationCode` e `domainId`). Quando os domínios mudarem entre versões do guia, as questões do banco vão exigir um
+  **mapeamento** de domínio por versão. Isso precisa ser decidido antes de o banco geral existir. A tentativa já guarda o
+  `guideVersion` do perfil em que foi feita.
+- **Persistência das tentativas:** o repositório é em memória. Persistir (Prisma) fica para fatia própria, com o
+  snapshot das questões que o agregado já guarda.
+- **Nota de corte na tela de resultado:** o contrato do resultado traz `passed`, não o percentual da nota de corte; a tela
+  não mostra mais "Nota de corte: N%".
 
 `AGENT.md` complementa o `CLAUDE.md`. Em caso de conflito, as decisões
 específicas registradas no `CLAUDE.md` e no `README.md` prevalecem.
@@ -45,17 +60,21 @@ concluídos e o contexto `identity` scaffoldado (domínio completo com 21 testes
 application e infra com o `UserRepository` (`findById`, `findByEmail`, `save`), o `PrismaUserRepository` e o model `User`;
 restante de application/infra do `identity` ainda por fazer). Existe hoje:
 
-- monorepo Nx 23 com 11 projetos
-- `apps/api` (NestJS 11): ZodValidationPipe, POST /api/draft-questions endpoint com validação Zod
-- `apps/web` (Next.js 16, App Router, `--webpack`): tela do mentor `/rascunhos/novo` e tela do simulado `/simulado` (a raiz `/` redireciona para `/simulado`) (Fatia 1: fixture fictício de 25 questões, modos estudo e prova, sem API nem persistência); só consome `shared/contracts` e fala com a API pelo proxy (`rewrites`) do Next
+- monorepo Nx 23 com 14 projetos
+- `apps/api` (NestJS 11): ZodValidationPipe, POST /api/draft-questions endpoint com validação Zod, e o módulo `exam-attempt` (`/api/exam-attempts`: iniciar, ler, responder, confirmar, finalizar e resultado)
+- `apps/web` (Next.js 16, App Router, `--webpack`): tela do mentor `/rascunhos/novo` e tela do simulado `/simulado` (a raiz `/` redireciona para `/simulado`), que consome a API `/api/exam-attempts` (exame fictício de 25 questões, modos estudo e prova, sem regra de negócio na tela); só consome `shared/contracts` e fala com a API pelo proxy (`rewrites`) do Next
 - **shared (kernel)**:
   - `libs/shared/domain`: EntityId, OrganizationId, Result, DomainError, Alternative, QuestionType, regras por tipo
-  - `libs/shared/contracts`: Zod schemas (CreateDraftQuestionCommandSchema; geração por IA; simulado: `ExamProfileSchema`, `ExamQuestionSchema`, `ExamAnswersSchema`, `ExamModeSchema`, `ExamResultSchema`, só estrutura)
+  - `libs/shared/contracts`: Zod schemas (CreateDraftQuestionCommandSchema; geração por IA; simulado: `ExamProfileSchema`, `ExamQuestionSchema`, `ExamAnswersSchema`, `ExamModeSchema`, `ExamResultSchema` e, na Fatia 3, os contratos HTTP da tentativa em `exam-attempt-api.schema`; só estrutura)
   - `libs/shared/prisma`: PrismaService centralizado (Prisma 7.10 + pg adapter)
 - **import context** (Marcos 2.2–2.5):
   - `libs/import/domain`: DraftQuestion, Alternative, regras de validação
   - `libs/import/application`: CreateDraftQuestionUseCase, ports (IdGenerator, DraftQuestionRepository)
   - `libs/import/infra`: CryptoIdGeneratorAdapter, PrismaDraftQuestionRepository, ImportInfraModule
+- **quiz context** (Fatia 3):
+  - `libs/quiz/domain`: `ExamProfile`, `QuestionFormat`, `ExamQuestion`, cotas, escala do tempo, pontuação e `ExamAttempt` (140 testes, sem `QuestionType`)
+  - `libs/quiz/application`: use cases `StartExamAttempt`, `GetExamAttempt`, `SelectAnswer`, `ConfirmAnswer`, `FinishExamAttempt`, `GetExamAttemptResult` e ports (repositório, fonte do exame, relógio, gerador de id, aluno da requisição)
+  - `libs/quiz/infra`: repositório em memória, exame fictício, UUID, relógio do sistema, aluno de demonstração (`DEMO_STUDENT_ID`) e `QuizInfraModule`
 - **identity context** (Marco 2.6, novo):
   - `libs/identity/domain`: User, Organization, Membership, MembershipRole (23 testes, sem organizationId em User)
   - `libs/identity/application`: port `UserRepository` e `DuplicateEmailError` (use-cases/ ainda vazio)
@@ -63,14 +82,14 @@ restante de application/infra do `identity` ainda por fazer). Existe hoje:
 - Prisma 7.10 com schema: models User, DraftQuestion (com alternativas compostas) e Alternative
 - Migrações criadas: 20261001231755_init, 20261109190000_create_users
 - ESLint: regras scope (shared, import, identity, api, web) e type (domain, application, infra, contracts)
-- 609 testes unitários, todos sem banco (shared-domain 26, shared-contracts 165, shared-prisma 5, import-domain 44, identity-domain 23, import-application 34, identity-infra 6, import-infra 112, api 26, web 168), medidos em 2026-11-25, exceto `shared-contracts` e `web`, medidos em 2026-11-30 na branch da Fatia 2; `identity-infra` com 90,47% de statements e 83,33% de branches, `web` com 98,5% e 96,04% e `shared-contracts` com 100% e 92,3% (medições de 2026-11-30)
+- 752 testes unitários, todos sem banco (shared-domain 26, shared-contracts 184, shared-prisma 5, import-domain 44, identity-domain 23, import-application 34, identity-infra 6, import-infra 112, quiz-domain 140, quiz-application 19, quiz-infra 18, api 36, web 105), medidos em 2026-11-30 na branch da Fatia 3; cobertura (statements/branches) de `quiz-domain` 98,1%/95,56%, `quiz-application` 98,78%/91,17%, `quiz-infra` 100%/93,75%, `shared-contracts` 100%/92,3%, `api` 100%/95,83% e `web` 96,09%/92,36%; `identity-infra` segue com 90,47% de statements e 83,33% de branches (medição de 2026-11-30)
 - CI (GitHub Actions) com o job **Integration (Postgres)**: service container `postgres:16` com credenciais descartáveis, `prisma migrate deploy` e `nx run-many -t test-integration`. O job não é obrigatório no ruleset `proteger-main`. O alvo `test-integration` tem padrões em `targetDefaults` do `nx.json` e hoje existe em `shared-prisma` (fumaça `SELECT 1`) e `import-infra`
 - lint, test, build funcionando para todos os projetos
 - skill `bounded-context-scaffolder` criada (gera novo bounded context com estrutura + proteções)
 
 Não existe ainda:
 
-- `libs/quiz/domain`, `libs/quiz/application`, `libs/quiz/infra` (Etapa 3)
+- Persistência das tentativas do quiz (Prisma), simulado do mentor, banco geral e sorteio (Fatia 4), autenticação do aluno (Marco 3.2)
 - `libs/course/domain`, `libs/course/application`, `libs/course/infra` (Etapa 3)
 - Restante das camadas application e infra do contexto `identity` (ports e adapters de Organization, Membership e Invitation — Etapa 3)
 - Prisma models `Organization`, `Membership` e `Invitation` (Etapa 3; o model `User` já existe)
@@ -78,7 +97,7 @@ Não existe ainda:
 - Autenticação/autorização (OAuth, JWT) — identity context isolado, sem login ainda
 - Importadores de PDF/DOCX (apenas texto estruturado em POST /api/draft-questions por enquanto)
 - Importação por modelo estruturado JSON/Markdown via port QuestionImporter (ver ADR-004), ainda não implementada
-- Quiz: criação, publicação, execução, resultado do estudante (Etapa 3)
+- Quiz: criação e publicação pelo mentor (Etapa 3); a execução e o resultado do aluno existem só para o simulado geral fictício, em memória
 - Banco de dados real no ambiente de desenvolvimento (`DATABASE_URL` vem do ambiente: Codespaces Secrets no Codespace; nunca criar `.env` com o valor nem exportá-lo no terminal). No CI, o PostgreSQL existe só dentro do job Integration (Postgres)
 
 Fotografia de 2026-11-25, `main` no commit `ef5403e`, depois dos PRs #11 a #22. ADR-010 (IA gratuita e opcional na geração de rascunhos) está **aceito e implementado** (Semana 11: adaptadores `mock` e `groq`, SSE e tela do mentor); os achados do fechamento estão nos itens 14 a 18 do ADR (fallback do JSON final quebrado, `--webpack`, `usage` = gerações restantes, teto global provisório, qualidade das perguntas). O `package.json` tem um override de `effect` (`^3.22.1`, PR #17) por vulnerabilidade na dependência transitiva do Prisma; remover quando o Prisma 7.x trouxer o `effect` corrigido. Plano do curso e escopo do projeto final: `docs/escopo-projeto-final.md`.
@@ -128,6 +147,14 @@ npx nx graph
 PORT=3333 npx nx serve api   # http://localhost:3333/api (sem PORT, usa 3000)
 npx nx dev web               # http://localhost:3000
 
+# Simulado (/simulado) de ponta a ponta: API na 3333 e web na 3000, o web repassa /api/exam-attempts para a API.
+# A API precisa de DEMO_STUDENT_ID (aluno de demonstração, só no servidor; sem ela as rotas respondem 503).
+# Dois terminais:
+DEMO_STUDENT_ID=aluno-demo PORT=3333 npx nx serve api   # terminal 1
+npx nx dev web                                          # terminal 2 -> http://localhost:3000/simulado
+# Um terminal só (a API sobe em segundo plano; não use PORT no web, o dev dele usa a 3000):
+(DEMO_STUDENT_ID=aluno-demo PORT=3333 npx nx serve api &) ; npx nx dev web
+
 # Testes de integração (com banco PostgreSQL real; *.integration.spec.ts ficam fora do `test`)
 npx nx run-many -t test-integration      # todos os projetos com o alvo (é o que o CI roda)
 npx nx run import-infra:test-integration # um projeto só
@@ -135,6 +162,9 @@ npx nx run import-infra:test-integration # um projeto só
 # Testes de um bounded context específico
 npx nx run identity-domain:test
 npx nx run import-application:test
+npx nx run quiz-domain:test
+npx nx run quiz-application:test
+npx nx run quiz-infra:test
 
 # Gerar novo bounded context (via Claude Code)
 # Invocar skill: "Using the Bounded Context Scaffolder skill, scaffold a new bounded context called 'quiz'"
