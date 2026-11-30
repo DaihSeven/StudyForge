@@ -270,3 +270,68 @@ Test Suites: 1 passed, 1 total
 Tests:       19 passed, 19 total
 ```
 
+## Ciclo 8 — infra do quiz (`quiz/infra`): exame fictício, tentativas em memória, aluno de demonstração, relógio e UUID
+
+O JSON do fixture foi COPIADO do web para `quiz/infra` (como `fictitious-exam.data.ts`); a remoção do original é do commit 8. As regras que eram testes do fixture agora são checadas pelo domínio ao carregar, e há testes de que um exame inconsistente falha alto.
+
+```
+$ npx nx test quiz-infra --skip-nx-cache --output-style=static -- quiz-infra|runtime-adapters|fictitious-exam|in-memory-exam   # RED
+  ● QuizInfraModule — wiring ponta a ponta com o exame fictício › starts, answers, confirms and finishes a study attempt through the real adapters
+  ● DemoCurrentStudent › returns the id from the SERVER variable DEMO_STUDENT_ID (trimmed)
+  ● DemoCurrentStudent › does NOT read the public NEXT_PUBLIC_ variable
+  ● DemoCurrentStudent › answers 503 with a clear code when the variable is undefined
+  ● DemoCurrentStudent › answers 503 with a clear code when the variable is ""
+  ● DemoCurrentStudent › answers 503 with a clear code when the variable is "   "
+  ● UuidAttemptIdGenerator › generates a v4 UUID, different every time (unpredictable)
+  ● SystemExamClock › returns the current time in milliseconds
+  ● InMemoryExamAttemptRepository › saves and finds an attempt by id
+  ● InMemoryExamAttemptRepository › returns null for an unknown id
+  ● InMemoryExamAttemptRepository › replaces the attempt on a second save with the same id
+  ● FictitiousExamSource — o exame fictício movido do web › loads a profile and 25 questions that pass the domain rules
+  ● FictitiousExamSource — o exame fictício movido do web › keeps the quotas 10/7/5/3 and the formats 4/1 (20) and 5/2 (5) of the old fixture tests
+  ● FictitiousExamSource — o exame fictício movido do web › loads once and returns the same data
+  ● FictitiousExamSource — o exame fictício movido do web › fails loudly when the weights do not add up to 100 (domain rule)
+  ● FictitiousExamSource — o exame fictício movido do web › fails loudly when a question points to an unknown domain
+  ● FictitiousExamSource — o exame fictício movido do web › fails loudly when a question has a format that the profile does not list
+Test Suites: 4 failed, 4 total
+Tests:       17 failed, 1 passed, 18 total
+```
+
+```
+$ npx nx test quiz-infra --skip-nx-cache --output-style=static -- quiz-infra|runtime-adapters|fictitious-exam|in-memory-exam   # GREEN, tentativa 1: 1 falha no teste de wiring (o token do ambiente não estava registrado no módulo, então o override não valia); corrigido na tentativa 2
+  ● QuizInfraModule — wiring ponta a ponta com o exame fictício › starts, answers, confirms and finishes a study attempt through the real adapters
+Test Suites: 1 failed, 3 passed, 4 total
+Tests:       1 failed, 17 passed, 18 total
+```
+
+```
+$ npx nx test quiz-infra --skip-nx-cache --output-style=static -- quiz-infra|runtime-adapters|fictitious-exam|in-memory-exam   # GREEN, tentativa 2
+Test Suites: 4 passed, 4 total
+Tests:       18 passed, 18 total
+```
+
+## Ciclo 9 — API (`apps/api`, módulo `exam-attempt`)
+
+Testes por HTTP real (porta efêmera, sem mocks dos use cases): status, `code` de erro, contrato das respostas e o gabarito que não vaza.
+
+```
+$ npx nx test api --skip-nx-cache --output-style=static -- exam-attempt   # RED
+  ● ExamAttemptController (HTTP) › POST starts an attempt: 201, a view valid for the contract and an unpredictable UUID
+  ● ExamAttemptController (HTTP) › NEVER sends isCorrect or an explanation with the questions (start, read and after answering)
+  ● ExamAttemptController (HTTP) › GET of an unknown attempt answers 404 ATTEMPT_NOT_FOUND
+  ● ExamAttemptController (HTTP) › answers 404 (the same) when the attempt belongs to another student
+  ● ExamAttemptController (HTTP) › answers 503 DEMO_STUDENT_NOT_CONFIGURED when the server variable is missing
+  ● ExamAttemptController (HTTP) › PUT validates the body (lowercase letter -> 400) and maps domain errors: unknown letter 400, out of turn in study 409
+  ● ExamAttemptController (HTTP) › study: marks, confirms and gets the feedback with the explanation only now; confirming without the exact letters is 409
+  ● ExamAttemptController (HTTP) › exam: the result is 409 before finishing; finishing gives pass/fail and every explanation; it cannot be finished again
+  ● ExamAttemptController (HTTP) › study: finishing before answering every question is 409 STUDY_INCOMPLETE
+Test Suites: 1 failed, 1 total
+Tests:       9 failed, 1 passed, 10 total
+```
+
+```
+$ npx nx test api --skip-nx-cache --output-style=static -- exam-attempt   # GREEN
+Test Suites: 1 passed, 1 total
+Tests:       10 passed, 10 total
+```
+
