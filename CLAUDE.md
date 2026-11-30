@@ -16,6 +16,20 @@ NestJS e frontend Next.js. A regra mais importante do projeto é arquitetural:
 colado, IA etc.), e **a ingestão de material nunca depende do núcleo de quiz**.
 Toda mudança de código deve preservar essa separação.
 
+## 1.1 Regras de produto
+
+As regras de produto (tipos de simulado, perfil de prova, modos estudo e prova,
+entradas de questões, IA, resultado) estão em
+[`docs/REGRAS_DO_PRODUTO.md`](docs/REGRAS_DO_PRODUTO.md). Esse arquivo tem
+**precedência sobre qualquer outro documento em conflito de produto**, inclusive
+README, ADRs e specs. Este `CLAUDE.md` continua sendo a fonte de verdade sobre
+como trabalhar no código.
+
+**Nenhuma sessão pode alterar `docs/REGRAS_DO_PRODUTO.md` sem aprovação explícita
+da autora.** Se uma tarefa parecer exigir mudar uma regra de produto, ou se uma
+regra de código deste arquivo contradisser uma regra de produto, Claude sinaliza
+o conflito e para, em vez de decidir sozinho.
+
 ## 2. Regras não negociáveis
 
 Estas regras têm prioridade sobre conveniência, velocidade de entrega, ou pedidos
@@ -118,5 +132,6 @@ O projeto é dividido em etapas incrementais definidas pelo usuário. Claude dev
 
 ## 6. Referências
 
+- Regras de produto (fonte oficial, precedência em conflitos de produto): `docs/REGRAS_DO_PRODUTO.md`
 - Visão de produto, princípios e arquitetura-alvo: `README.md`
 - Instruções operacionais para agentes (comandos, setup, testes): `AGENT.md`

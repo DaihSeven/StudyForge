@@ -5,6 +5,10 @@ outro) que trabalhe neste repositório. Este arquivo foca em *como executar
 tarefas* no repositório; para regras de arquitetura e domínio, ver `CLAUDE.md`
 e `README.md`.
 
+As regras de produto estão em `docs/REGRAS_DO_PRODUTO.md`, que tem precedência
+em conflitos de produto e **não pode ser alterado por nenhuma sessão sem
+aprovação explícita da autora**. Este arquivo não repete essas regras.
+
 `AGENT.md` complementa o `CLAUDE.md`. Em caso de conflito, as decisões
 específicas registradas no `CLAUDE.md` e no `README.md` prevalecem.
 
@@ -156,5 +160,6 @@ qualquer arquivo:
 
 ## 6. Referências
 
+- Regras de produto (fonte oficial): `docs/REGRAS_DO_PRODUTO.md`
 - Visão de produto, princípios, arquitetura-alvo e roadmap: `README.md`
 - Regras de arquitetura e convenções de código: `CLAUDE.md`

@@ -3,6 +3,8 @@
 > Plataforma de estudos para criação, edição, publicação e execução de simulados,
 > construída a partir de material fornecido pelo mentor em formatos variados.
 
+> **Regras de produto:** a fonte oficial é [`docs/REGRAS_DO_PRODUTO.md`](docs/REGRAS_DO_PRODUTO.md), que tem precedência sobre este README em qualquer conflito de produto. Este arquivo não repete essas regras.
+
 Status: **Etapa 2 concluída** (Marcos 2.1–2.6: fluxo `DraftQuestion` ponta a ponta e contexto `identity` scaffoldado). **Etapa 3 (MVP 1) é a próxima**; o Marco 3.1 está parcial (`UserRepository` com `findByEmail` e `save`).
 
 ---
@@ -140,6 +142,8 @@ Essas fronteiras são reforçadas via tags do Nx (`type:*`, `scope:*`) e
 `enforce-module-boundaries` no ESLint.
 
 ## 5. Domínio: tipos de questão (MVP)
+
+> Os números abaixo descrevem o estado atual do código. Em `docs/REGRAS_DO_PRODUTO.md` (seções 5 e 6), o formato da questão é configuração do perfil da prova, e 4/1 e 5/2 são apenas valores possíveis de perfil.
 
 - `SINGLE_CHOICE`: 4 alternativas (A–D), exatamente 1 correta e 3 incorretas.
 - `MULTIPLE_CHOICE`: 5 alternativas (A–E), exatamente 2 corretas e 3 incorretas.
