@@ -211,6 +211,31 @@ exit=0
 
 REFACTOR: nenhum.
 
+## Ciclo 6 — a raiz `/` redireciona para `/simulado` (`index.spec.tsx`)
+
+Pedido da autora depois da abertura do PR: a raiz deixa de levar a `/rascunhos/novo` e passa a levar a `/simulado`. O teste
+existente do redirecionamento (digest `NEXT_REDIRECT` com o destino) troca o destino esperado.
+
+```
+$ npx nx test web --skip-nx-cache --output-style=static -- specs/index.spec   # RED
+  ● Page "/" › redirects to /simulado
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 1 total
+exit=1
+```
+
+GREEN: `redirect('/simulado')` em `src/app/page.tsx` (e o comentário do arquivo). Também atualizei as três frases do README e do AGENT que diziam
+que a raiz leva a `/rascunhos/novo`.
+
+```
+$ npx nx test web --skip-nx-cache --output-style=static -- specs/index.spec   # GREEN
+Test Suites: 1 passed, 1 total
+Tests:       1 passed, 1 total
+exit=0
+```
+
+REFACTOR: nenhum.
+
 ## Verificação final
 
 ```
@@ -224,6 +249,8 @@ $ npm test           -> exit 0, 12 tarefas com sucesso
 $ npm run build      -> exit 0, 12 tarefas com sucesso; /simulado consta em apps/web/.next/routes-manifest.json
 $ next start -p 3055 + curl /simulado -> 200, com "Escolha o modo", o aviso FICTÍCIO, "Modo estudo", "Modo prova" e "Iniciar simulado"
 ```
+
+Depois do ciclo 6: `npm run lint`, `typecheck` e `test` de novo, exit 0, 12 de 12 tarefas cada; web com 158 testes (o ciclo 6 ajustou um teste, não criou outro).
 
 Não inspecionei a tela num navegador: a verificação de interface é por testes (jsdom) e por esta fumaça do servidor de produção.
 `next-env.d.ts` foi restaurado depois do build, não commitado.

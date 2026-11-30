@@ -31,7 +31,7 @@ restante de application/infra do `identity` ainda por fazer). Existe hoje:
 
 - monorepo Nx 23 com 11 projetos
 - `apps/api` (NestJS 11): ZodValidationPipe, POST /api/draft-questions endpoint com validação Zod
-- `apps/web` (Next.js 16, App Router, `--webpack`): tela do mentor `/rascunhos/novo` (a raiz `/` redireciona para ela) e tela do simulado `/simulado` (Fatia 1: fixture fictício de 25 questões, modos estudo e prova, sem API nem persistência); só consome `shared/contracts` e fala com a API pelo proxy (`rewrites`) do Next
+- `apps/web` (Next.js 16, App Router, `--webpack`): tela do mentor `/rascunhos/novo` e tela do simulado `/simulado` (a raiz `/` redireciona para `/simulado`) (Fatia 1: fixture fictício de 25 questões, modos estudo e prova, sem API nem persistência); só consome `shared/contracts` e fala com a API pelo proxy (`rewrites`) do Next
 - **shared (kernel)**:
   - `libs/shared/domain`: EntityId, OrganizationId, Result, DomainError, Alternative, QuestionType, regras por tipo
   - `libs/shared/contracts`: Zod schemas (CreateDraftQuestionCommandSchema)

@@ -1,7 +1,7 @@
 import Page from '../src/app/page';
 
 describe('Page "/"', () => {
-  it('redirects to /rascunhos/novo', () => {
+  it('redirects to /simulado', () => {
     let thrown: unknown;
     try {
       Page();
@@ -11,6 +11,6 @@ describe('Page "/"', () => {
 
     // `redirect()` do Next interrompe a renderização lançando um erro cujo `digest` carrega o destino.
     expect(thrown).toBeInstanceOf(Error);
-    expect((thrown as { digest?: string }).digest).toMatch(/^NEXT_REDIRECT;[^;]*;\/rascunhos\/novo;/);
+    expect((thrown as { digest?: string }).digest).toMatch(/^NEXT_REDIRECT;[^;]*;\/simulado;/);
   });
 });
