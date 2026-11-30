@@ -78,7 +78,8 @@ describe('AttemptProgressSchema e ExamAttemptViewSchema', () => {
   it('requires the domains (id and name) to show the domain of each question', () => {
     expect(ok(ExamAttemptViewSchema, { ...view, domains: [] })).toBe(false);
     expect(ok(ExamAttemptViewSchema, { ...view, domains: [{ id: 'D1', name: ' ' }] })).toBe(false);
-    const { domains: _omitted, ...withoutDomains } = view;
+    const withoutDomains: Record<string, unknown> = { ...view };
+    delete withoutDomains['domains'];
     expect(ok(ExamAttemptViewSchema, withoutDomains)).toBe(false);
   });
   it('rejects a view without questions, without attemptId and with a duration below 1', () => {

@@ -6,6 +6,9 @@ import type { AddressInfo } from 'node:net';
 import { ExamAttemptModule } from './exam-attempt.module';
 
 /** Testes por HTTP de verdade (porta efêmera, exame fictício, tentativas em memória): sem mocks dos use cases. */
+/** O JSON das respostas: campos usados nos testes, todos opcionais. */
+type Body = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any -- corpo de resposta heterogêneo nos testes
+
 describe('ExamAttemptController (HTTP)', () => {
   let app: INestApplication;
   let base: string;
@@ -28,7 +31,7 @@ describe('ExamAttemptController (HTTP)', () => {
 
   const call = async (method: string, path: string, body?: unknown) => {
     const response = await fetch(`${base}${path}`, { method, headers: { 'content-type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
-    return { status: response.status, body: (await response.json()) as any };
+    return { status: response.status, body: (await response.json()) as Body };
   };
   const startAttempt = async (mode: 'STUDY' | 'EXAM') => (await call('POST', '', { mode })).body;
 

@@ -98,11 +98,15 @@ viola essas regras, deve corrigi-la ou sinalizar, não ignorar.
 - **Testes**: `domain` e `application` devem ser testáveis sem banco de dados
   (usando fakes/mocks dos ports). `infra` recebe testes de integração.
 - O formato das questões (número de alternativas e de corretas) vem do **perfil
-  da prova** (`docs/REGRAS_DO_PRODUTO.md`, seções 5 e 6). Os tipos atuais,
-  `QuestionType.SINGLE_CHOICE` (4 alternativas A–D, exatamente 1 correta) e
-  `QuestionType.MULTIPLE_CHOICE` (5 alternativas A–E, exatamente 2 corretas),
-  ficam no código só até a migração para o perfil (ADR-011). Não introduzir novos
-  tipos sem aprovação explícita do usuário.
+  da prova** (`docs/REGRAS_DO_PRODUTO.md`, seções 5 e 6). O contexto `quiz` já
+  segue isso: `QuestionFormat` vem do perfil e o quiz **não usa** `QuestionType`
+  nem `QUESTION_TYPE_RULES`. Os tipos 4/1 e 5/2 (`QuestionType.SINGLE_CHOICE`,
+  4 alternativas A–D com exatamente 1 correta, e `QuestionType.MULTIPLE_CHOICE`,
+  5 alternativas A–E com exatamente 2 corretas) **continuam no contexto `import`,
+  nos contratos de geração por IA e no Prisma até a Fatia 3b**, que acontece
+  depois da Fatia 4 (depende da fonte de perfil que ela cria) e remove os dois de
+  `shared/domain` (ADR-011). Não usar esses tipos em código novo fora do
+  `import` e não introduzir novos tipos sem aprovação explícita do usuário.
 
 ## 4. O que Claude NÃO deve fazer sem aprovação explícita
 

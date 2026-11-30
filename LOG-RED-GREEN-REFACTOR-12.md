@@ -438,3 +438,26 @@ Test Suites: 2 passed, 2 total
 Tests:       38 passed, 38 total
 ```
 
+## Fechamento da Fatia 3 — verificação final (2026-11-30)
+
+Comandos e resultado reais:
+
+```
+$ npx nx run-many -t lint typecheck test build --skip-nx-cache      # 14 projetos, 0 erros de lint
+  Successfully ran targets lint, typecheck, test, build for 14 projects
+$ npm run test:cov                                                  # o comando do CI; limiares de 80% respeitados
+  exit 0
+  Testes: shared-domain 26, shared-contracts 184, shared-prisma 5, import-domain 44, identity-domain 23, import-application 34,
+          identity-infra 6, import-infra 112, quiz-domain 140, quiz-application 19, quiz-infra 18, api 36, web 105 (total 752)
+  Cobertura (statements / branches): quiz-domain 98,1 / 95,56; quiz-application 98,78 / 91,17; quiz-infra 100 / 93,75;
+          shared-contracts 100 / 92,3; api 100 / 95,83; web 96,09 / 92,36
+```
+
+Ponta a ponta com a API e o web de verdade (`DEMO_STUDENT_ID=aluno-demo PORT=3333 npx nx serve api` + `npx nx dev web`), por `curl` no proxy do web
+(`http://localhost:3000/api/exam-attempts`): `/simulado` responde 200 com "Escolha o modo" e o aviso FICTÍCIO; `POST` inicia uma prova com 25 questões,
+30 minutos e prazo 1800 s à frente, sem `isCorrect` nem explicação na resposta; `PUT` marca a letra; `GET .../result` antes de finalizar dá 409
+`ATTEMPT_NOT_FINISHED`; `POST .../finish` devolve o resultado (1 de 25, 4%, não aprovado, 25 itens de revisão); finalizar de novo dá 409
+`ATTEMPT_FINISHED`; id desconhecido dá 404 `ATTEMPT_NOT_FOUND`. NÃO foi aberta a tela num navegador (só a resposta HTML do servidor e os testes de componente).
+
+O que NÃO foi feito nesta fatia, por decisão da autora: a remoção de `QuestionType` e `QUESTION_TYPE_RULES` de `shared/domain` (Fatia 3b, depois da Fatia 4).
+Verificação de que o quiz nasce sem eles: `grep -rn "QuestionType\|QUESTION_TYPE_RULES\|SINGLE_CHOICE\|MULTIPLE_CHOICE" libs/quiz` não encontra nada.
