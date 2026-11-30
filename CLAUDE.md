@@ -67,11 +67,13 @@ silenciosamente qual delas quebrar.
    isso é um sinal de que a modelagem está errada — pare e avise o usuário.
 6. **Todo recurso pertencente a uma organização carrega `organizationId` como
    invariante do construtor/factory**, nunca como parâmetro opcional de query. Não
-   é permitido criar um `Quiz`, `DraftQuestion`, `Attempt`, `Material` ou `Course`
-   sem organização. **`User` é a exceção**: representa a identidade global do
-   usuário e se relaciona a organizações via `Membership` — não carrega
-   `organizationId` diretamente. Ver `README.md`, seção 6.1, para o modelo
-   conceitual completo.
+   é permitido criar um `Quiz`, `DraftQuestion`, `Material`, `Course` ou uma
+   tentativa de simulado do mentor sem organização. **Não pertencem a uma
+   organização**: `User` (identidade global, relacionada a organizações via
+   `Membership`), guias, perfis de prova, banco geral e tentativas de simulado
+   geral. As tentativas são **dois tipos explícitos** (simulado do mentor, com
+   `organizationId` obrigatório; simulado geral, pertencente ao aluno), nunca um
+   `organizationId` opcional. Ver `README.md`, seção 6.1, e ADR-011.
 7. **Nenhum fluxo automatizado publica conteúdo.** Extração por IA, importação de
    material e geração de `DraftQuestion[]` nunca transicionam um recurso para
    `published`. Publicação é sempre um use case explícito (`PublishQuiz`),
@@ -95,10 +97,12 @@ viola essas regras, deve corrigi-la ou sinalizar, não ignorar.
   tanto pela validação do NestJS quanto pelo `web`.
 - **Testes**: `domain` e `application` devem ser testáveis sem banco de dados
   (usando fakes/mocks dos ports). `infra` recebe testes de integração.
-- Nomes de tipos de questão são fixos: `QuestionType.SINGLE_CHOICE` (4
-  alternativas A–D, exatamente 1 correta) e `QuestionType.MULTIPLE_CHOICE` (5
-  alternativas A–E, exatamente 2 corretas) — ver `README.md`, seção 5. Não
-  introduzir novos tipos sem aprovação explícita do usuário.
+- O formato das questões (número de alternativas e de corretas) vem do **perfil
+  da prova** (`docs/REGRAS_DO_PRODUTO.md`, seções 5 e 6). Os tipos atuais,
+  `QuestionType.SINGLE_CHOICE` (4 alternativas A–D, exatamente 1 correta) e
+  `QuestionType.MULTIPLE_CHOICE` (5 alternativas A–E, exatamente 2 corretas),
+  ficam no código só até a migração para o perfil (ADR-011). Não introduzir novos
+  tipos sem aprovação explícita do usuário.
 
 ## 4. O que Claude NÃO deve fazer sem aprovação explícita
 
@@ -107,6 +111,7 @@ viola essas regras, deve corrigi-la ou sinalizar, não ignorar.
 - Adicionar IA fora das condições do [ADR-010](docs/adrs/adr-010-ia-opcional-na-geracao-de-rascunhos.md).
   IA é permitida SOMENTE como adaptador opcional e gratuito, atrás do port
   `QuestionDraftGenerator`, com `mock` como padrão e CI sempre sem chamada real.
+  A escolha do provedor passa por um roteador de modelos (ADR-011, seção 7).
   Nunca publica (regra 7 da seção 2 continua valendo). IA paga continua proibida.
 - Introduzir novos tipos de questão (dissertativa, verdadeiro/falso) no MVP.
 - Implementar lógica de aprovação ou código de entrada de organização — fora do

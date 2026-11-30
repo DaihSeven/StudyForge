@@ -1,5 +1,7 @@
 # ADR-008: Banco de questões e simulados por certificação
 
+> **Parcialmente substituído pelo [ADR-011](adr-011-regras-de-produto-como-fonte-oficial.md).** O banco por certificação deixa de ser backlog da Etapa 4 e vira o núcleo do produto. Continuam valendo o cálculo de cotas pelo maior resto, a recusa por domínio insuficiente, a preferência por questões não vistas e o snapshot. Deixaram de valer: a "organização da plataforma" (banco, guias e perfis são recursos da plataforma, sem `organizationId`), os tamanhos fixos 25 e 65 (vêm do perfil) e o embaralhamento opcional (alternativas sempre na ordem original). A linha de Status deixa de valer.
+
 **Date:** 2026-11-10  
 **Status:** Accepted  
 **Decision Maker:** Responsável do projeto  

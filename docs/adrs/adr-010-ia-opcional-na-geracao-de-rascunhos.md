@@ -1,5 +1,7 @@
 # ADR-010: IA gratuita e opcional na geração de rascunhos
 
+> **Parcialmente substituído pelo [ADR-011](adr-011-regras-de-produto-como-fonte-oficial.md).** Continuam valendo o port, o `mock` padrão, o CI sem chamada real, a chave só no servidor, a validação com Zod, "nada publica" e as regras de devolução de cota. Deixaram de valer: geração por quantidade a partir de texto obrigatório, limite de 10 gerações por mentor, máximo de 10 por pedido e seleção de um único provedor por `AI_PROVIDER`. Valem agora: geração por domínio, orçamento de 8.000 tokens de saída por mentor por dia, teto global medido em tokens e roteador de modelos (`docs/REGRAS_DO_PRODUTO.md`, seção 7.2).
+
 **Date:** 2026-11-21  
 **Status:** Accepted  
 **Decision Maker:** Responsável do projeto (aprovação pelo merge deste ADR)  

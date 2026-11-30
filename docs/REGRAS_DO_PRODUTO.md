@@ -154,6 +154,7 @@ O aluno escolhe o modo ao iniciar qualquer simulado. O modo não altera as quest
 
 - O `User` é identidade global e não pertence a uma organização.
 - Simulados do mentor e suas tentativas carregam `organizationId` obrigatório.
+- Tentativas do simulado geral pertencem ao aluno e não carregam organização.
 - Guias, perfis de prova e banco geral são **recursos da plataforma** e não pertencem a uma organização.
 - O aluno acessa os simulados do mentor apenas nas organizações de que participa. A entrada em organizações segue o ADR-005 (convite por link).
 
