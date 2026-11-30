@@ -156,3 +156,50 @@ Test Suites: 1 passed, 1 total
 Tests:       21 passed, 21 total
 ```
 
+## Ciclo 5 — tentativa (`exam-attempt`): estudo, prova, prazo e dono (movida de `apps/web/src/lib/simulado-session.ts`)
+
+O reducer do web virou o agregado `ExamAttempt`: as ações viram métodos que devolvem `Result` (erro tipado no lugar do "não faz nada" do reducer) e o tempo entra por parâmetro.
+
+```
+$ npx nx test quiz-domain --skip-nx-cache --output-style=static -- exam-attempt   # RED
+  ● ExamAttempt — início e dono › starts a study attempt with no deadline, no answers and the guide version of the profile
+  ● ExamAttempt — início e dono › starts an exam attempt with a deadline = start + scaled duration (25 of 25, 30 min -> 30 min)
+  ● ExamAttempt — início e dono › scales the duration by the exam size: 25 of 65 with 90 minutes -> 35 minutes
+  ● ExamAttempt — início e dono › scales a mentor exam of 5 questions: ceil(30 x 5 / 25) = 6 minutes
+  ● ExamAttempt — início e dono › rejects an unknown mode
+  ● ExamAttempt — início e dono › rejects a general exam whose composition does not match the quotas
+  ● ExamAttempt — início e dono › rejects a non-finite start time
+  ● ExamAttempt — início e dono › keeps a snapshot of the questions: changing the source list afterwards does not change the attempt
+  ● ExamAttempt — início e dono › dono da tentativa (CLAUDE.md, regra 6) › a mentor attempt carries the organizationId
+  ● ExamAttempt — início e dono › dono da tentativa (CLAUDE.md, regra 6) › a mentor attempt without organizationId is rejected
+  ● ExamAttempt — início e dono › dono da tentativa (CLAUDE.md, regra 6) › a general attempt belongs to the student and refuses an organizationId
+  ● ExamAttempt — início e dono › dono da tentativa (CLAUDE.md, regra 6) › an attempt without a student is rejected
+  ● ExamAttempt — modo estudo › starts on the first question
+  ● ExamAttempt — modo estudo › accepts a selection only on the current question
+  ● ExamAttempt — modo estudo › replaces the letter on a 1-correct question and toggles with a limit on a 2-correct question
+  ● ExamAttempt — modo estudo › rejects an unknown question and an unknown letter
+  ● ExamAttempt — modo estudo › confirms only with exactly the number of letters of the format
+  ● ExamAttempt — modo estudo › locks the answer after the feedback and moves to the next question
+  ● ExamAttempt — modo estudo › gives no feedback before confirming, and gives the correct letters and the explanation after
+  ● ExamAttempt — modo estudo › has no time limit: nothing expires, however late
+  ● ExamAttempt — modo estudo › finishes only after every question is confirmed, and then shows score without pass/fail nor review
+  ● ExamAttempt — modo prova › lets the student answer any question in any order and change answers freely
+  ● ExamAttempt — modo prova › does not confirm nor give feedback while answering
+  ● ExamAttempt — modo prova › finishes by the user and shows pass/fail and every explanation
+  ● ExamAttempt — modo prova › fails with 17 of 25 against the 70% cut
+  ● ExamAttempt — modo prova › prazo e envio automático › accepts an answer one millisecond before the deadline and refuses it at the deadline
+  ● ExamAttempt — modo prova › prazo e envio automático › settle before the deadline returns the same attempt; at the deadline it finishes by TIMEOUT keeping the answers given
+  ● ExamAttempt — modo prova › prazo e envio automático › finishing after the deadline records TIMEOUT, not USER
+  ● ExamAttempt — modo prova › prazo e envio automático › after the timeout nothing else is accepted
+  ● ExamAttempt — tentativa finalizada não muda (REGRAS_DO_PRODUTO, seção 10) › refuses select, confirm and finish
+  ● ExamAttempt — tentativa finalizada não muda (REGRAS_DO_PRODUTO, seção 10) › is immutable: operations return new attempts and never change the original
+Test Suites: 1 failed, 1 total
+Tests:       31 failed, 31 total
+```
+
+```
+$ npx nx test quiz-domain --skip-nx-cache --output-style=static -- exam-attempt   # GREEN
+Test Suites: 1 passed, 1 total
+Tests:       31 passed, 31 total
+```
+

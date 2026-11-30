@@ -1,0 +1,261 @@
+import { EntityId, OrganizationId } from '@studyforge/shared/domain';
+import { fullExamQuestions, profileProps } from '../testing/fixtures';
+import { ExamAttempt, type AttemptOwner, type ExamMode } from './exam-attempt';
+import { ExamProfile } from './exam-profile';
+import type { ExamQuestion } from './exam-question';
+import type { InvalidExamCode, InvalidExamError } from './invalid-exam.error';
+
+const profile = ExamProfile.create(profileProps()).getOrThrow();
+const questions = fullExamQuestions(profile);
+const student = EntityId.create('student-1');
+const general: AttemptOwner = { kind: 'GENERAL', studentId: student };
+const mentor: AttemptOwner = { kind: 'MENTOR', studentId: student, organizationId: OrganizationId.create('org-1') };
+const T0 = 1_000_000;
+const MIN = 60_000;
+
+const start = (mode: ExamMode, owner: AttemptOwner = general, qs: readonly ExamQuestion[] = questions, p: ExamProfile = profile) =>
+  ExamAttempt.start({ id: EntityId.create('attempt-1'), owner, profile: p, questions: qs, mode, now: T0 }).getOrThrow();
+const errorCode = (result: { isErr(): boolean; error?: InvalidExamError }): InvalidExamCode | 'OK' => (result.isErr() ? (result.error?.code as InvalidExamCode) : 'OK');
+const ids = questions.map((q) => q.props.id);
+const correct = (q: ExamQuestion) => q.props.alternatives.filter((a) => a.isCorrect).map((a) => a.letter);
+const wrong = (q: ExamQuestion) => q.props.alternatives.find((a) => !a.isCorrect)?.letter as string;
+
+/** Estudo: seleciona as corretas e confirma, da primeira até a `count`-ésima questão. */
+function studyThrough(attempt: ExamAttempt, count: number, now = T0): ExamAttempt {
+  let current = attempt;
+  for (const q of questions.slice(0, count)) {
+    for (const letter of correct(q)) {
+      current = current.select(q.props.id, letter, now).getOrThrow();
+    }
+    current = current.confirm(q.props.id, now).getOrThrow();
+  }
+  return current;
+}
+
+describe('ExamAttempt — início e dono', () => {
+  it('starts a study attempt with no deadline, no answers and the guide version of the profile', () => {
+    const attempt = start('STUDY');
+    expect(attempt.state.mode).toBe('STUDY');
+    expect(attempt.state.deadlineAt).toBeNull();
+    expect(attempt.state.answers).toEqual({});
+    expect(attempt.state.guideVersion).toBe('ficticia-1');
+    expect(attempt.isFinished).toBe(false);
+  });
+
+  it('starts an exam attempt with a deadline = start + scaled duration (25 of 25, 30 min -> 30 min)', () => {
+    const attempt = start('EXAM');
+    expect(attempt.state.durationMinutes).toBe(30);
+    expect(attempt.state.deadlineAt).toBe(T0 + 30 * MIN);
+  });
+
+  it('scales the duration by the exam size: 25 of 65 with 90 minutes -> 35 minutes', () => {
+    const big = ExamProfile.create(profileProps({ totalQuestions: 65, examSizes: [25, 65], durationMinutes: 90 })).getOrThrow();
+    const attempt = start('EXAM', general, questions, big);
+    expect(attempt.state.durationMinutes).toBe(35);
+    expect(attempt.state.deadlineAt).toBe(T0 + 35 * MIN);
+  });
+
+  it('scales a mentor exam of 5 questions: ceil(30 x 5 / 25) = 6 minutes', () => {
+    const attempt = start('EXAM', mentor, questions.slice(0, 5));
+    expect(attempt.state.durationMinutes).toBe(6);
+  });
+
+  it('rejects an unknown mode', () => {
+    const result = ExamAttempt.start({ id: EntityId.create('a'), owner: general, profile, questions, mode: 'OTHER' as ExamMode, now: T0 });
+    expect(errorCode(result)).toBe('INVALID_MODE');
+  });
+
+  it('rejects a general exam whose composition does not match the quotas', () => {
+    const result = ExamAttempt.start({ id: EntityId.create('a'), owner: general, profile, questions: questions.slice(0, 24), mode: 'STUDY', now: T0 });
+    expect(errorCode(result)).toBe('SIZE_NOT_OFFERED');
+  });
+
+  it('rejects a non-finite start time', () => {
+    const result = ExamAttempt.start({ id: EntityId.create('a'), owner: general, profile, questions, mode: 'STUDY', now: Number.NaN });
+    expect(errorCode(result)).toBe('INVALID_TIME');
+  });
+
+  it('keeps a snapshot of the questions: changing the source list afterwards does not change the attempt', () => {
+    const source = [...questions];
+    const attempt = start('STUDY', general, source);
+    source.length = 0;
+    expect(attempt.state.questions).toHaveLength(25);
+  });
+
+  describe('dono da tentativa (CLAUDE.md, regra 6)', () => {
+    it('a mentor attempt carries the organizationId', () => {
+      const attempt = start('STUDY', mentor, questions.slice(0, 5));
+      expect(attempt.state.owner.kind).toBe('MENTOR');
+      expect((attempt.state.owner as { organizationId: OrganizationId }).organizationId.value).toBe('org-1');
+    });
+    it('a mentor attempt without organizationId is rejected', () => {
+      const owner = { kind: 'MENTOR', studentId: student } as unknown as AttemptOwner;
+      expect(errorCode(ExamAttempt.start({ id: EntityId.create('a'), owner, profile, questions, mode: 'STUDY', now: T0 }))).toBe('ORGANIZATION_REQUIRED');
+    });
+    it('a general attempt belongs to the student and refuses an organizationId', () => {
+      const owner = { kind: 'GENERAL', studentId: student, organizationId: OrganizationId.create('org-1') } as unknown as AttemptOwner;
+      expect(errorCode(ExamAttempt.start({ id: EntityId.create('a'), owner, profile, questions, mode: 'STUDY', now: T0 }))).toBe('GENERAL_ATTEMPT_WITH_ORGANIZATION');
+    });
+    it('an attempt without a student is rejected', () => {
+      const owner = { kind: 'GENERAL' } as unknown as AttemptOwner;
+      expect(errorCode(ExamAttempt.start({ id: EntityId.create('a'), owner, profile, questions, mode: 'STUDY', now: T0 }))).toBe('STUDENT_REQUIRED');
+    });
+  });
+});
+
+describe('ExamAttempt — modo estudo', () => {
+  it('starts on the first question', () => {
+    expect(start('STUDY').currentQuestionIndex).toBe(0);
+  });
+
+  it('accepts a selection only on the current question', () => {
+    const attempt = start('STUDY');
+    expect(errorCode(attempt.select(ids[1], 'A', T0))).toBe('NOT_CURRENT_QUESTION');
+    expect(errorCode(attempt.select(ids[0], 'A', T0))).toBe('OK');
+  });
+
+  it('replaces the letter on a 1-correct question and toggles with a limit on a 2-correct question', () => {
+    const attempt = start('STUDY');
+    expect(attempt.select(ids[0], 'A', T0).getOrThrow().select(ids[0], 'C', T0).getOrThrow().state.answers[ids[0]]).toEqual(['C']);
+    // a questão de 2 corretas: D1-1 é a 2ª questão
+    const afterFirst = studyThrough(attempt, 1);
+    let current = afterFirst.select(ids[1], 'A', T0).getOrThrow().select(ids[1], 'C', T0).getOrThrow();
+    expect(current.state.answers[ids[1]]).toEqual(['A', 'C']);
+    current = current.select(ids[1], 'E', T0).getOrThrow(); // acima do limite: ignora
+    expect(current.state.answers[ids[1]]).toEqual(['A', 'C']);
+    current = current.select(ids[1], 'A', T0).getOrThrow(); // desmarca
+    expect(current.state.answers[ids[1]]).toEqual(['C']);
+  });
+
+  it('rejects an unknown question and an unknown letter', () => {
+    const attempt = start('STUDY');
+    expect(errorCode(attempt.select('nope', 'A', T0))).toBe('UNKNOWN_QUESTION');
+    expect(errorCode(attempt.select(ids[0], 'Z', T0))).toBe('UNKNOWN_LETTER');
+    expect(errorCode(attempt.select(ids[0], 'E', T0))).toBe('UNKNOWN_LETTER'); // a 1ª questão só tem A–D
+  });
+
+  it('confirms only with exactly the number of letters of the format', () => {
+    const attempt = start('STUDY');
+    expect(errorCode(attempt.confirm(ids[0], T0))).toBe('WRONG_ANSWER_COUNT');
+    expect(errorCode(attempt.select(ids[0], 'A', T0).getOrThrow().confirm(ids[0], T0))).toBe('OK');
+    const second = studyThrough(attempt, 1).select(ids[1], 'A', T0).getOrThrow();
+    expect(errorCode(second.confirm(ids[1], T0))).toBe('WRONG_ANSWER_COUNT');
+  });
+
+  it('locks the answer after the feedback and moves to the next question', () => {
+    const confirmed = studyThrough(start('STUDY'), 1);
+    expect(confirmed.currentQuestionIndex).toBe(1);
+    expect(errorCode(confirmed.select(ids[0], 'B', T0))).toBe('QUESTION_LOCKED');
+    expect(errorCode(confirmed.confirm(ids[0], T0))).toBe('QUESTION_LOCKED');
+  });
+
+  it('gives no feedback before confirming, and gives the correct letters and the explanation after', () => {
+    const attempt = start('STUDY');
+    expect(errorCode(attempt.feedbackFor(ids[0]))).toBe('FEEDBACK_NOT_AVAILABLE');
+    const withAnswer = attempt.select(ids[0], wrong(questions[0]), T0).getOrThrow();
+    expect(errorCode(withAnswer.feedbackFor(ids[0]))).toBe('FEEDBACK_NOT_AVAILABLE');
+    const confirmed = withAnswer.confirm(ids[0], T0).getOrThrow();
+    expect(confirmed.feedbackFor(ids[0]).getOrThrow()).toEqual({ questionId: ids[0], isCorrect: false, correctLetters: ['A'], explanation: 'Porque A é a correta.' });
+  });
+
+  it('has no time limit: nothing expires, however late', () => {
+    const attempt = start('STUDY');
+    expect(attempt.settle(T0 + 10_000 * MIN)).toBe(attempt);
+    expect(errorCode(attempt.select(ids[0], 'A', T0 + 10_000 * MIN))).toBe('OK');
+  });
+
+  it('finishes only after every question is confirmed, and then shows score without pass/fail nor review', () => {
+    const attempt = studyThrough(start('STUDY'), 24);
+    expect(errorCode(attempt.finish(T0))).toBe('STUDY_INCOMPLETE');
+    const full = studyThrough(start('STUDY'), 25);
+    const outcome = full.finish(T0 + 5).getOrThrow().outcome().getOrThrow();
+    expect(outcome).toMatchObject({ mode: 'STUDY', passed: null, review: null, finishedBy: 'USER' });
+    expect(outcome.score).toMatchObject({ correct: 25, total: 25, percent: 100 });
+    expect(outcome.score.byDomain).toHaveLength(4);
+  });
+});
+
+describe('ExamAttempt — modo prova', () => {
+  it('lets the student answer any question in any order and change answers freely', () => {
+    let attempt = start('EXAM');
+    attempt = attempt.select(ids[10], 'B', T0).getOrThrow().select(ids[0], 'A', T0).getOrThrow().select(ids[10], 'C', T0).getOrThrow();
+    expect(attempt.state.answers[ids[10]]).toEqual(['C']);
+    expect(attempt.state.answers[ids[0]]).toEqual(['A']);
+  });
+
+  it('does not confirm nor give feedback while answering', () => {
+    const attempt = start('EXAM').select(ids[0], 'A', T0).getOrThrow();
+    expect(errorCode(attempt.confirm(ids[0], T0))).toBe('NOT_STUDY_MODE');
+    expect(errorCode(attempt.feedbackFor(ids[0]))).toBe('FEEDBACK_NOT_AVAILABLE');
+    expect(errorCode(attempt.outcome())).toBe('ATTEMPT_NOT_FINISHED');
+  });
+
+  it('finishes by the user and shows pass/fail and every explanation', () => {
+    let attempt = start('EXAM');
+    for (const q of questions.slice(0, 18)) {
+      for (const letter of correct(q)) {
+        attempt = attempt.select(q.props.id, letter, T0).getOrThrow();
+      }
+    }
+    const outcome = attempt.finish(T0 + MIN).getOrThrow().outcome().getOrThrow();
+    expect(outcome).toMatchObject({ mode: 'EXAM', passed: true, finishedBy: 'USER' });
+    expect(outcome.score.correct).toBe(18);
+    expect(outcome.review).toHaveLength(25);
+    expect(outcome.review?.[0]).toMatchObject({ questionId: ids[0], isCorrect: true, selectedLetters: ['A'], explanation: 'Porque A é a correta.' });
+    expect(outcome.review?.[24]).toMatchObject({ isCorrect: false, selectedLetters: [] });
+  });
+
+  it('fails with 17 of 25 against the 70% cut', () => {
+    let attempt = start('EXAM');
+    for (const q of questions.slice(0, 17)) {
+      for (const letter of correct(q)) {
+        attempt = attempt.select(q.props.id, letter, T0).getOrThrow();
+      }
+    }
+    expect(attempt.finish(T0).getOrThrow().outcome().getOrThrow().passed).toBe(false);
+  });
+
+  describe('prazo e envio automático', () => {
+    const deadline = T0 + 30 * MIN;
+    it('accepts an answer one millisecond before the deadline and refuses it at the deadline', () => {
+      const attempt = start('EXAM');
+      expect(errorCode(attempt.select(ids[0], 'A', deadline - 1))).toBe('OK');
+      expect(errorCode(attempt.select(ids[0], 'A', deadline))).toBe('DEADLINE_PASSED');
+    });
+    it('settle before the deadline returns the same attempt; at the deadline it finishes by TIMEOUT keeping the answers given', () => {
+      const answered = start('EXAM').select(ids[0], 'A', T0).getOrThrow();
+      expect(answered.settle(deadline - 1)).toBe(answered);
+      const settled = answered.settle(deadline + 5 * MIN);
+      expect(settled.isFinished).toBe(true);
+      expect(settled.state.finishedBy).toBe('TIMEOUT');
+      expect(settled.state.finishedAt).toBe(deadline);
+      expect(settled.outcome().getOrThrow()).toMatchObject({ finishedBy: 'TIMEOUT', passed: false });
+      expect(settled.outcome().getOrThrow().score.correct).toBe(1);
+    });
+    it('finishing after the deadline records TIMEOUT, not USER', () => {
+      expect(start('EXAM').finish(deadline + 1).getOrThrow().state.finishedBy).toBe('TIMEOUT');
+    });
+    it('after the timeout nothing else is accepted', () => {
+      const settled = start('EXAM').settle(deadline);
+      expect(errorCode(settled.select(ids[0], 'A', deadline))).toBe('ATTEMPT_FINISHED');
+    });
+  });
+});
+
+describe('ExamAttempt — tentativa finalizada não muda (REGRAS_DO_PRODUTO, seção 10)', () => {
+  it('refuses select, confirm and finish', () => {
+    const finished = start('EXAM').finish(T0).getOrThrow();
+    expect(errorCode(finished.select(ids[0], 'A', T0))).toBe('ATTEMPT_FINISHED');
+    expect(errorCode(finished.confirm(ids[0], T0))).toBe('ATTEMPT_FINISHED');
+    expect(errorCode(finished.finish(T0))).toBe('ATTEMPT_FINISHED');
+  });
+  it('is immutable: operations return new attempts and never change the original', () => {
+    const base = start('EXAM');
+    const changed = base.select(ids[0], 'A', T0).getOrThrow();
+    expect(base.state.answers).toEqual({});
+    expect(changed).not.toBe(base);
+    expect(() => {
+      (changed.state.answers as Record<string, string[]>)[ids[0]] = ['B'];
+    }).toThrow();
+  });
+});

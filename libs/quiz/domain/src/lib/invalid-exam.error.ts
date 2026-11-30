@@ -32,7 +32,24 @@ export type InvalidExamCode =
   | 'INVALID_QUOTA_INPUT'
   | 'INVALID_DURATION_INPUT'
   | 'EMPTY_EXAM'
-  | 'DOMAIN_QUOTA_MISMATCH';
+  | 'DOMAIN_QUOTA_MISMATCH'
+  // tentativa
+  | 'INVALID_MODE'
+  | 'STUDENT_REQUIRED'
+  | 'ORGANIZATION_REQUIRED'
+  | 'GENERAL_ATTEMPT_WITH_ORGANIZATION'
+  | 'INVALID_TIME'
+  | 'ATTEMPT_FINISHED'
+  | 'ATTEMPT_NOT_FINISHED'
+  | 'DEADLINE_PASSED'
+  | 'UNKNOWN_QUESTION'
+  | 'UNKNOWN_LETTER'
+  | 'QUESTION_LOCKED'
+  | 'NOT_CURRENT_QUESTION'
+  | 'WRONG_ANSWER_COUNT'
+  | 'NOT_STUDY_MODE'
+  | 'STUDY_INCOMPLETE'
+  | 'FEEDBACK_NOT_AVAILABLE';
 
 /** Erro de uma regra do núcleo de simulado. O `code` é o contrato estável; `details` ajuda quem mostra o erro (ex.: qual domínio falta). */
 export class InvalidExamError extends DomainError<InvalidExamCode> {
