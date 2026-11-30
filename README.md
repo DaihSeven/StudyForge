@@ -237,7 +237,7 @@ Nenhuma no momento.
 
 ## Como ver a tela do mentor
 
-Tela `/rascunhos/novo` (Semana 11, PR 3): o mentor cola o texto, a API gera rascunhos e eles chegam um a um por SSE. A raiz `/` redireciona para ela. A API grava cada `DraftQuestion` no PostgreSQL (repositório Prisma), então ela **precisa de um `DATABASE_URL` com as migrations aplicadas**, mesmo com `AI_PROVIDER=mock` (sem rede nem chave). Os ids abaixo são de teste e **temporários até o Marco 3.2** (autenticação).
+Tela `/rascunhos/novo` (Semana 11, PR 3): o mentor cola o texto, a API gera rascunhos e eles chegam um a um por SSE. A raiz `/` agora redireciona para `/simulado` (Fatia 1); esta tela continua em `/rascunhos/novo`. A API grava cada `DraftQuestion` no PostgreSQL (repositório Prisma), então ela **precisa de um `DATABASE_URL` com as migrations aplicadas**, mesmo com `AI_PROVIDER=mock` (sem rede nem chave). Os ids abaixo são de teste e **temporários até o Marco 3.2** (autenticação).
 
 **De onde vêm as variáveis.** No Codespace, `DATABASE_URL` e `GROQ_API_KEY` vêm dos **Codespaces Secrets**: o ambiente do terminal já as herda, e os processos filhos também. **Não crie `.env`, não copie o valor para arquivos e não exporte a string no terminal.** Fora do Codespace, use o mecanismo de segredos do seu ambiente (ver `.env.example`, sem valores reais). O web nunca recebe chave: só a API a lê.
 
@@ -255,7 +255,7 @@ Terminal 2, web na porta 3000 (o Next repassa `/api/draft-questions/*` para a AP
 NEXT_PUBLIC_DEMO_ORGANIZATION_ID=org-demo NEXT_PUBLIC_DEMO_MENTOR_ID=mentor-demo npx nx dev web
 ```
 
-No Codespace, abra a aba **Ports** (Portas), localize a **3000** ("Next.js (web)", já encaminhada pelo `devcontainer.json`) e abra o endereço dela no navegador (a raiz já redireciona para `/rascunhos/novo`). Só a 3000 precisa ser aberta: o navegador conversa apenas com o web, e o web fala com a API por dentro do Codespace. **Mantenha as portas privadas.** As variáveis `NEXT_PUBLIC_*` são lidas quando o Next sobe: se mudar, reinicie o `nx dev web`. Se a tela mostrar "API indisponível", a API não está de pé na 3333. Não exponha a API com provedor real publicamente antes do Marco 3.2 ([ADR-010](docs/adrs/adr-010-ia-opcional-na-geracao-de-rascunhos.md), risco aceito).
+No Codespace, abra a aba **Ports** (Portas), localize a **3000** ("Next.js (web)", já encaminhada pelo `devcontainer.json`) e abra o endereço dela no navegador (a raiz redireciona para `/simulado`; a tela do mentor está em `/rascunhos/novo`). Só a 3000 precisa ser aberta: o navegador conversa apenas com o web, e o web fala com a API por dentro do Codespace. **Mantenha as portas privadas.** As variáveis `NEXT_PUBLIC_*` são lidas quando o Next sobe: se mudar, reinicie o `nx dev web`. Se a tela mostrar "API indisponível", a API não está de pé na 3333. Não exponha a API com provedor real publicamente antes do Marco 3.2 ([ADR-010](docs/adrs/adr-010-ia-opcional-na-geracao-de-rascunhos.md), risco aceito).
 
 **Dica ao mentor:** cole **texto de estudo explicativo, não uma lista de tópicos**. Com lista de tópicos, o modelo tende a perguntar o que o texto "menciona"; com texto explicativo, gera perguntas conceituais (achado registrado no ADR-010, item 18).
 

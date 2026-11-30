@@ -34,6 +34,12 @@ describe('/rascunhos/novo', () => {
     expect(screen.getByText(/Configuração temporária ausente/)).toBeTruthy();
   });
 
+  it('marks Rascunhos as the current page in the header', () => {
+    render(<NewDraftsPage />);
+
+    expect(screen.getByRole('link', { name: 'Rascunhos' }).getAttribute('aria-current')).toBe('page');
+  });
+
   it('sets the page title', () => {
     expect(metadata.title).toBe('Novos rascunhos — StudyForge');
   });

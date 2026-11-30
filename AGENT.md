@@ -9,11 +9,15 @@ As regras de produto estão em `docs/REGRAS_DO_PRODUTO.md`, que tem precedência
 em conflitos de produto e **não pode ser alterado por nenhuma sessão sem
 aprovação explícita da autora**. Este arquivo não repete essas regras.
 
-**Função de pontuação temporária (Fatia 1).** A Fatia 1 do plano (tela do simulado
-com JSON fixo) terá uma função pura de pontuação e de resultado por domínio em
-`apps/web/src/lib`, marcada como `TEMPORÁRIO` e com testes. É uma exceção
-autorizada à regra 1 do `CLAUDE.md`. Ela **sai na Fatia 3**, quando a pontuação
-passar para `quiz/domain`. Ainda não existe: só entra quando a Fatia 1 começar.
+**Lógica de simulado temporária (Fatia 1).** Em `apps/web/src/lib` existem três
+arquivos de regra de negócio marcados como `TEMPORÁRIO`, com testes, como exceção
+autorizada à regra 1 do `CLAUDE.md`: `simulado-scoring.ts` (pontuação tudo ou nada,
+resultado por domínio e aprovação com inteiros), `simulado-session.ts` (regras dos
+modos estudo e prova, como reducer puro) e `simulado-types.ts` (tipos locais). Os
+dois primeiros são funções puras, **sem React**, para serem movidos como estão para
+`quiz/domain`. Os três **saem na Fatia 3**; os tipos viram contratos Zod na Fatia 2.
+O fixture `src/lib/fixtures/simulado-ficticio.json` é **FICTÍCIO** (certificação,
+domínios, pesos, tempo e nota de corte inventados) e some quando houver o banco real.
 
 `AGENT.md` complementa o `CLAUDE.md`. Em caso de conflito, as decisões
 específicas registradas no `CLAUDE.md` e no `README.md` prevalecem.
@@ -27,7 +31,7 @@ restante de application/infra do `identity` ainda por fazer). Existe hoje:
 
 - monorepo Nx 23 com 11 projetos
 - `apps/api` (NestJS 11): ZodValidationPipe, POST /api/draft-questions endpoint com validação Zod
-- `apps/web` (Next.js 16, App Router, `--webpack`): tela do mentor `/rascunhos/novo` (a raiz `/` redireciona para ela); só consome `shared/contracts` e fala com a API pelo proxy (`rewrites`) do Next
+- `apps/web` (Next.js 16, App Router, `--webpack`): tela do mentor `/rascunhos/novo` e tela do simulado `/simulado` (a raiz `/` redireciona para `/simulado`) (Fatia 1: fixture fictício de 25 questões, modos estudo e prova, sem API nem persistência); só consome `shared/contracts` e fala com a API pelo proxy (`rewrites`) do Next
 - **shared (kernel)**:
   - `libs/shared/domain`: EntityId, OrganizationId, Result, DomainError, Alternative, QuestionType, regras por tipo
   - `libs/shared/contracts`: Zod schemas (CreateDraftQuestionCommandSchema)
@@ -43,7 +47,7 @@ restante de application/infra do `identity` ainda por fazer). Existe hoje:
 - Prisma 7.10 com schema: models User, DraftQuestion (com alternativas compostas) e Alternative
 - Migrações criadas: 20261001231755_init, 20261109190000_create_users
 - ESLint: regras scope (shared, import, identity, api, web) e type (domain, application, infra, contracts)
-- 362 testes unitários, todos sem banco (shared-domain 26, shared-contracts 24, shared-prisma 5, import-domain 44, identity-domain 23, import-application 34, identity-infra 6, import-infra 112, api 26, web 62), medidos em 2026-11-25; `identity-infra` com 90,47% de statements e 83,33% de branches, `web` com 96,66% e 91,11%
+- 458 testes unitários, todos sem banco (shared-domain 26, shared-contracts 24, shared-prisma 5, import-domain 44, identity-domain 23, import-application 34, identity-infra 6, import-infra 112, api 26, web 158), medidos em 2026-11-25, exceto o `web`, medido em 2026-11-30 na branch da Fatia 1; `identity-infra` com 90,47% de statements e 83,33% de branches, `web` com 98,48% e 96,04% (medição de 2026-11-30)
 - CI (GitHub Actions) com o job **Integration (Postgres)**: service container `postgres:16` com credenciais descartáveis, `prisma migrate deploy` e `nx run-many -t test-integration`. O job não é obrigatório no ruleset `proteger-main`. O alvo `test-integration` tem padrões em `targetDefaults` do `nx.json` e hoje existe em `shared-prisma` (fumaça `SELECT 1`) e `import-infra`
 - lint, test, build funcionando para todos os projetos
 - skill `bounded-context-scaffolder` criada (gera novo bounded context com estrutura + proteções)
