@@ -1,13 +1,14 @@
 import { useId, type Ref } from 'react';
-import { isAnswerCorrect, type AttemptScore } from '../lib/simulado-scoring';
-import type { SimuladoAnswers, SimuladoFixture, SimuladoMode } from '../lib/simulado-types';
+import type { ExamAnswers, ExamMode, ExamResult } from '@studyforge/shared/contracts';
+import type { SimuladoFixture } from '../lib/simulado-fixture';
+import { isAnswerCorrect } from '../lib/simulado-scoring';
 import styles from './simulado-screen.module.css';
 
 interface ResultViewProps {
   readonly fixture: SimuladoFixture;
-  readonly mode: SimuladoMode;
-  readonly score: AttemptScore;
-  readonly answers: SimuladoAnswers;
+  readonly mode: ExamMode;
+  readonly score: ExamResult;
+  readonly answers: ExamAnswers;
   readonly timedOut: boolean;
   readonly onRestart: () => void;
   readonly headingRef: Ref<HTMLHeadingElement>;
@@ -16,7 +17,7 @@ interface ResultViewProps {
 export function ResultView({ fixture, mode, score, answers, timedOut, onRestart, headingRef }: ResultViewProps) {
   const ids = useId();
   const exam = mode === 'EXAM';
-  const cutNote = `Nota de corte: ${fixture.passingScorePercent}%${fixture.fictitious ? ' (fictícia)' : ''}.`;
+  const cutNote = `Nota de corte: ${fixture.profile.passingScorePercent}%${fixture.fictitious ? ' (fictícia)' : ''}.`;
 
   return (
     <section className={styles.panel} aria-labelledby={`${ids}-heading`}>

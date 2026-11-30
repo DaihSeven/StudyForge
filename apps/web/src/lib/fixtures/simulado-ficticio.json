@@ -1,52 +1,65 @@
 {
   "fictitious": true,
   "notice": "FICTÍCIO: certificação, domínios, pesos, tempo e nota de corte são inventados para a Fatia 1. Não valem para nenhuma prova real.",
-  "certification": {
-    "provider": "Exemplo",
-    "name": "Fundamentos Digitais (fictícia)",
-    "code": "EXEMPLO-FD"
+  "profile": {
+    "certification": {
+      "provider": "Exemplo",
+      "name": "Fundamentos Digitais (fictícia)",
+      "code": "EXEMPLO-FD"
+    },
+    "guideVersion": "ficticia-1",
+    "totalQuestions": 25,
+    "examSizes": [
+      25
+    ],
+    "domains": [
+      {
+        "id": "d1",
+        "name": "Conceitos e hábitos digitais",
+        "description": "Noções básicas de uso do computador, de arquivos e de aplicativos.",
+        "weightPercent": 40
+      },
+      {
+        "id": "d2",
+        "name": "Segurança de contas",
+        "description": "Cuidados com senhas, verificação em duas etapas e golpes por mensagem.",
+        "weightPercent": 28
+      },
+      {
+        "id": "d3",
+        "name": "Cópias de segurança",
+        "description": "Cópias de segurança: o que são, onde guardá-las e com que frequência fazê-las.",
+        "weightPercent": 20
+      },
+      {
+        "id": "d4",
+        "name": "Redes domésticas",
+        "description": "Conceitos e cuidados com a rede e o Wi-Fi de casa.",
+        "weightPercent": 12
+      }
+    ],
+    "questionTypes": [
+      {
+        "alternatives": 4,
+        "correct": 1
+      },
+      {
+        "alternatives": 5,
+        "correct": 2
+      }
+    ],
+    "durationMinutes": 30,
+    "passingScorePercent": 70
   },
-  "profileVersion": "ficticia-1",
-  "totalQuestions": 25,
-  "durationMinutes": 30,
-  "passingScorePercent": 70,
-  "questionTypes": [
-    {
-      "alternatives": 4,
-      "correct": 1
-    },
-    {
-      "alternatives": 5,
-      "correct": 2
-    }
-  ],
-  "domains": [
-    {
-      "id": "d1",
-      "name": "Conceitos e hábitos digitais",
-      "weightPercent": 40
-    },
-    {
-      "id": "d2",
-      "name": "Segurança de contas",
-      "weightPercent": 28
-    },
-    {
-      "id": "d3",
-      "name": "Cópias de segurança",
-      "weightPercent": 20
-    },
-    {
-      "id": "d4",
-      "name": "Redes domésticas",
-      "weightPercent": 12
-    }
-  ],
   "questions": [
     {
       "id": "q01",
+      "certificationCode": "EXEMPLO-FD",
       "domainId": "d1",
-      "selectCount": 1,
+      "type": {
+        "alternatives": 4,
+        "correct": 1
+      },
       "statement": "Qual é a função principal de um navegador de internet?",
       "alternatives": [
         {
@@ -74,8 +87,12 @@
     },
     {
       "id": "q02",
+      "certificationCode": "EXEMPLO-FD",
       "domainId": "d1",
-      "selectCount": 1,
+      "type": {
+        "alternatives": 4,
+        "correct": 1
+      },
       "statement": "Qual extensão de arquivo indica, em geral, um documento em formato PDF?",
       "alternatives": [
         {
@@ -103,8 +120,12 @@
     },
     {
       "id": "q03",
+      "certificationCode": "EXEMPLO-FD",
       "domainId": "d1",
-      "selectCount": 1,
+      "type": {
+        "alternatives": 4,
+        "correct": 1
+      },
       "statement": "Qual das opções é um exemplo de armazenamento em nuvem?",
       "alternatives": [
         {
@@ -132,8 +153,12 @@
     },
     {
       "id": "q04",
+      "certificationCode": "EXEMPLO-FD",
       "domainId": "d1",
-      "selectCount": 1,
+      "type": {
+        "alternatives": 4,
+        "correct": 1
+      },
       "statement": "Qual destas unidades de armazenamento é a maior?",
       "alternatives": [
         {
@@ -161,8 +186,12 @@
     },
     {
       "id": "q05",
+      "certificationCode": "EXEMPLO-FD",
       "domainId": "d1",
-      "selectCount": 1,
+      "type": {
+        "alternatives": 4,
+        "correct": 1
+      },
       "statement": "Em um documento online, a opção \"qualquer pessoa com o link pode ver\" significa que:",
       "alternatives": [
         {
@@ -190,8 +219,12 @@
     },
     {
       "id": "q06",
+      "certificationCode": "EXEMPLO-FD",
       "domainId": "d1",
-      "selectCount": 1,
+      "type": {
+        "alternatives": 4,
+        "correct": 1
+      },
       "statement": "O que fazem, em sequência, os atalhos Ctrl+C e Ctrl+V na maioria dos programas?",
       "alternatives": [
         {
@@ -219,8 +252,12 @@
     },
     {
       "id": "q07",
+      "certificationCode": "EXEMPLO-FD",
       "domainId": "d1",
-      "selectCount": 1,
+      "type": {
+        "alternatives": 4,
+        "correct": 1
+      },
       "statement": "Qual prática ajuda a manter o computador seguro e funcionando bem?",
       "alternatives": [
         {
@@ -248,8 +285,12 @@
     },
     {
       "id": "q08",
+      "certificationCode": "EXEMPLO-FD",
       "domainId": "d1",
-      "selectCount": 1,
+      "type": {
+        "alternatives": 4,
+        "correct": 1
+      },
       "statement": "O que é uma extensão de navegador?",
       "alternatives": [
         {
@@ -277,8 +318,12 @@
     },
     {
       "id": "q09",
+      "certificationCode": "EXEMPLO-FD",
       "domainId": "d1",
-      "selectCount": 2,
+      "type": {
+        "alternatives": 5,
+        "correct": 2
+      },
       "statement": "Quais duas ações ajudam a liberar espaço de armazenamento em um celular?",
       "alternatives": [
         {
@@ -311,8 +356,12 @@
     },
     {
       "id": "q10",
+      "certificationCode": "EXEMPLO-FD",
       "domainId": "d1",
-      "selectCount": 2,
+      "type": {
+        "alternatives": 5,
+        "correct": 2
+      },
       "statement": "Quais duas opções são dispositivos de entrada de dados em um computador?",
       "alternatives": [
         {
@@ -345,8 +394,12 @@
     },
     {
       "id": "q11",
+      "certificationCode": "EXEMPLO-FD",
       "domainId": "d2",
-      "selectCount": 1,
+      "type": {
+        "alternatives": 4,
+        "correct": 1
+      },
       "statement": "Qual destas senhas é a mais difícil de adivinhar?",
       "alternatives": [
         {
@@ -374,8 +427,12 @@
     },
     {
       "id": "q12",
+      "certificationCode": "EXEMPLO-FD",
       "domainId": "d2",
-      "selectCount": 1,
+      "type": {
+        "alternatives": 4,
+        "correct": 1
+      },
       "statement": "Para que serve a verificação em duas etapas?",
       "alternatives": [
         {
@@ -403,8 +460,12 @@
     },
     {
       "id": "q13",
+      "certificationCode": "EXEMPLO-FD",
       "domainId": "d2",
-      "selectCount": 1,
+      "type": {
+        "alternatives": 4,
+        "correct": 1
+      },
       "statement": "Você recebe um e-mail dizendo que sua conta será bloqueada e pedindo que \"confirme os dados\" por um link. O que fazer primeiro?",
       "alternatives": [
         {
@@ -432,8 +493,12 @@
     },
     {
       "id": "q14",
+      "certificationCode": "EXEMPLO-FD",
       "domainId": "d2",
-      "selectCount": 1,
+      "type": {
+        "alternatives": 4,
+        "correct": 1
+      },
       "statement": "O que é phishing?",
       "alternatives": [
         {
@@ -461,8 +526,12 @@
     },
     {
       "id": "q15",
+      "certificationCode": "EXEMPLO-FD",
       "domainId": "d2",
-      "selectCount": 1,
+      "type": {
+        "alternatives": 4,
+        "correct": 1
+      },
       "statement": "Por que não é recomendado usar a mesma senha em vários serviços?",
       "alternatives": [
         {
@@ -490,8 +559,12 @@
     },
     {
       "id": "q16",
+      "certificationCode": "EXEMPLO-FD",
       "domainId": "d2",
-      "selectCount": 1,
+      "type": {
+        "alternatives": 4,
+        "correct": 1
+      },
       "statement": "Qual é a função de um gerenciador de senhas?",
       "alternatives": [
         {
@@ -519,8 +592,12 @@
     },
     {
       "id": "q17",
+      "certificationCode": "EXEMPLO-FD",
       "domainId": "d2",
-      "selectCount": 2,
+      "type": {
+        "alternatives": 5,
+        "correct": 2
+      },
       "statement": "Quais duas atitudes protegem uma conta em rede social?",
       "alternatives": [
         {
@@ -553,8 +630,12 @@
     },
     {
       "id": "q18",
+      "certificationCode": "EXEMPLO-FD",
       "domainId": "d3",
-      "selectCount": 1,
+      "type": {
+        "alternatives": 4,
+        "correct": 1
+      },
       "statement": "O que é um backup?",
       "alternatives": [
         {
@@ -582,8 +663,12 @@
     },
     {
       "id": "q19",
+      "certificationCode": "EXEMPLO-FD",
       "domainId": "d3",
-      "selectCount": 1,
+      "type": {
+        "alternatives": 4,
+        "correct": 1
+      },
       "statement": "Qual é o maior risco de guardar o único backup no mesmo computador do original?",
       "alternatives": [
         {
@@ -611,8 +696,12 @@
     },
     {
       "id": "q20",
+      "certificationCode": "EXEMPLO-FD",
       "domainId": "d3",
-      "selectCount": 1,
+      "type": {
+        "alternatives": 4,
+        "correct": 1
+      },
       "statement": "A regra 3-2-1 de backup recomenda:",
       "alternatives": [
         {
@@ -640,8 +729,12 @@
     },
     {
       "id": "q21",
+      "certificationCode": "EXEMPLO-FD",
       "domainId": "d3",
-      "selectCount": 1,
+      "type": {
+        "alternatives": 4,
+        "correct": 1
+      },
       "statement": "Com que frequência convém copiar arquivos que mudam todos os dias?",
       "alternatives": [
         {
@@ -669,8 +762,12 @@
     },
     {
       "id": "q22",
+      "certificationCode": "EXEMPLO-FD",
       "domainId": "d3",
-      "selectCount": 2,
+      "type": {
+        "alternatives": 5,
+        "correct": 2
+      },
       "statement": "Quais duas opções são destinos possíveis para um backup?",
       "alternatives": [
         {
@@ -703,8 +800,12 @@
     },
     {
       "id": "q23",
+      "certificationCode": "EXEMPLO-FD",
       "domainId": "d4",
-      "selectCount": 1,
+      "type": {
+        "alternatives": 4,
+        "correct": 1
+      },
       "statement": "Qual é o papel do roteador em uma casa?",
       "alternatives": [
         {
@@ -732,8 +833,12 @@
     },
     {
       "id": "q24",
+      "certificationCode": "EXEMPLO-FD",
       "domainId": "d4",
-      "selectCount": 1,
+      "type": {
+        "alternatives": 4,
+        "correct": 1
+      },
       "statement": "Qual cuidado melhora a segurança do Wi-Fi de casa?",
       "alternatives": [
         {
@@ -761,8 +866,12 @@
     },
     {
       "id": "q25",
+      "certificationCode": "EXEMPLO-FD",
       "domainId": "d4",
-      "selectCount": 2,
+      "type": {
+        "alternatives": 5,
+        "correct": 2
+      },
       "statement": "Quais duas situações podem deixar a conexão Wi-Fi lenta?",
       "alternatives": [
         {

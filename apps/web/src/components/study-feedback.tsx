@@ -1,8 +1,8 @@
+import type { ExamQuestion } from '@studyforge/shared/contracts';
 import { isAnswerCorrect } from '../lib/simulado-scoring';
-import type { SimuladoQuestion } from '../lib/simulado-types';
 import styles from './simulado-screen.module.css';
 
-export function StudyFeedback({ question, selected }: { readonly question: SimuladoQuestion; readonly selected: readonly string[] }) {
+export function StudyFeedback({ question, selected }: { readonly question: ExamQuestion; readonly selected: readonly string[] }) {
   const letters = question.alternatives.filter((alternative) => alternative.isCorrect).map((alternative) => alternative.letter);
   return (
     <div className={styles.feedbackBox}>

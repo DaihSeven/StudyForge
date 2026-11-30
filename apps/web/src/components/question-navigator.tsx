@@ -1,9 +1,9 @@
-import type { SimuladoAnswers, SimuladoQuestion } from '../lib/simulado-types';
+import type { ExamAnswers, ExamQuestion } from '@studyforge/shared/contracts';
 import styles from './simulado-screen.module.css';
 
 interface QuestionNavigatorProps {
-  readonly questions: readonly SimuladoQuestion[];
-  readonly answers: SimuladoAnswers;
+  readonly questions: readonly ExamQuestion[];
+  readonly answers: ExamAnswers;
   readonly currentIndex: number;
   readonly onGoTo: (index: number) => void;
 }

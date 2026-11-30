@@ -2,13 +2,13 @@ import React from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { SimuladoScreen } from '../src/components/simulado-screen';
 import { simuladoFixture as fixture } from '../src/lib/simulado-fixture';
-import type { SimuladoQuestion } from '../src/lib/simulado-types';
+import type { ExamQuestion } from '@studyforge/shared/contracts';
 
 const questionAt = (index: number) => fixture.questions[index];
-const multiple = fixture.questions.find((q) => q.selectCount === 2) as SimuladoQuestion;
+const multiple = fixture.questions.find((q) => q.type.correct === 2) as ExamQuestion;
 const multipleIndex = fixture.questions.indexOf(multiple);
-const correct = (q: SimuladoQuestion) => q.alternatives.filter((a) => a.isCorrect);
-const wrong = (q: SimuladoQuestion) => q.alternatives.filter((a) => !a.isCorrect);
+const correct = (q: ExamQuestion) => q.alternatives.filter((a) => a.isCorrect);
+const wrong = (q: ExamQuestion) => q.alternatives.filter((a) => !a.isCorrect);
 
 /** Controle (radio ou checkbox) da alternativa cujo texto contém `text`. */
 const control = (text: string) =>
@@ -27,7 +27,7 @@ function startExam(props = {}) {
   fireEvent.click(screen.getByRole('radio', { name: /Modo prova/ }));
   press('Iniciar simulado');
 }
-const answerCorrectly = (q: SimuladoQuestion) => correct(q).forEach((a) => click(a.text));
+const answerCorrectly = (q: ExamQuestion) => correct(q).forEach((a) => click(a.text));
 /** Estudo: responde certo e avança nas questões de `from` (inclusive) a `to` (exclusive), 0-based. */
 function studyRange(from: number, to: number) {
   for (let i = from; i < to; i += 1) {
@@ -311,7 +311,7 @@ describe('SimuladoScreen — resultado', () => {
     ]);
     const rowHeaders = Array.from(table.querySelectorAll('tbody th'));
     expect(rowHeaders.map((th) => [th.textContent, th.getAttribute('scope')])).toEqual(
-      fixture.domains.map((d) => [d.name, 'row']),
+      fixture.profile.domains.map((d) => [d.name, 'row']),
     );
   });
 

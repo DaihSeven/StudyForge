@@ -1,24 +1,28 @@
-import fixtureJson from '../src/lib/fixtures/simulado-ficticio.json';
+import { ExamResultSchema, type ExamAnswers, type ExamQuestion } from '@studyforge/shared/contracts';
+import { simuladoFixture } from '../src/lib/simulado-fixture';
 import { isAnswerCorrect, scoreAttempt, type ScoringInput } from '../src/lib/simulado-scoring';
-import type { SimuladoAnswers, SimuladoFixture, SimuladoQuestion } from '../src/lib/simulado-types';
 
-const fixture = fixtureJson as SimuladoFixture;
-const single = fixture.questions.find((q) => q.selectCount === 1) as SimuladoQuestion;
-const multiple = fixture.questions.find((q) => q.selectCount === 2) as SimuladoQuestion;
-const correctLetters = (q: SimuladoQuestion) => q.alternatives.filter((a) => a.isCorrect).map((a) => a.letter);
-const wrongLetter = (q: SimuladoQuestion) => q.alternatives.find((a) => !a.isCorrect)?.letter as string;
+const fixture = simuladoFixture;
+const { profile } = fixture;
+/** Entrada da pontuação: as questões do simulado e o que o perfil dá (domínios e nota de corte). */
+const input: ScoringInput = { questions: fixture.questions, domains: profile.domains, passingScorePercent: profile.passingScorePercent };
+const single = fixture.questions.find((q) => q.type.correct === 1) as ExamQuestion;
+const multiple = fixture.questions.find((q) => q.type.correct === 2) as ExamQuestion;
+const correctLetters = (q: ExamQuestion) => q.alternatives.filter((a) => a.isCorrect).map((a) => a.letter);
+const wrongLetter = (q: ExamQuestion) => q.alternatives.find((a) => !a.isCorrect)?.letter as string;
 
 /** Gabarito completo de um conjunto de questões, opcionalmente só das primeiras `count`. */
-function rightAnswers(questions: readonly SimuladoQuestion[], count = questions.length): SimuladoAnswers {
+function rightAnswers(questions: readonly ExamQuestion[], count = questions.length): ExamAnswers {
   return Object.fromEntries(questions.slice(0, count).map((q) => [q.id, correctLetters(q)]));
 }
 
 /** Perfil mínimo: `total` questões de 1 correta (A) num único domínio. */
-function tinyProfile(total: number, passingScorePercent: number): ScoringInput & { answersWith: (hits: number) => SimuladoAnswers } {
-  const questions: SimuladoQuestion[] = Array.from({ length: total }, (_, index) => ({
+function tinyProfile(total: number, passingScorePercent: number): ScoringInput & { answersWith: (hits: number) => ExamAnswers } {
+  const questions: ExamQuestion[] = Array.from({ length: total }, (_, index) => ({
     id: `t${index}`,
     domainId: 'x',
-    selectCount: 1,
+    certificationCode: 'T',
+    type: { alternatives: 2, correct: 1 },
     statement: 's',
     alternatives: [
       { letter: 'A', text: 'a', isCorrect: true },
@@ -77,7 +81,7 @@ describe('isAnswerCorrect — tudo ou nada', () => {
 
 describe('scoreAttempt — total, percentual e por domínio', () => {
   it('scores a perfect attempt as 25 of 25, 100%, with every domain full', () => {
-    const score = scoreAttempt(fixture, rightAnswers(fixture.questions));
+    const score = scoreAttempt(input, rightAnswers(fixture.questions));
     expect(score).toMatchObject({ correct: 25, total: 25, percent: 100, passed: true });
     expect(score.byDomain.map((d) => [d.correct, d.total, d.percent])).toEqual([
       [10, 10, 100],
@@ -88,16 +92,16 @@ describe('scoreAttempt — total, percentual e por domínio', () => {
   });
 
   it('scores an attempt with every question blank as 0 of 25, 0%, not passed', () => {
-    const score = scoreAttempt(fixture, {});
+    const score = scoreAttempt(input, {});
     expect(score).toMatchObject({ correct: 0, total: 25, percent: 0, passed: false });
     expect(score.byDomain.every((d) => d.correct === 0)).toBe(true);
   });
 
   it('splits the result by domain, in the order of the profile, with the domain names', () => {
-    const score = scoreAttempt(fixture, rightAnswers(fixture.questions, 10));
+    const score = scoreAttempt(input, rightAnswers(fixture.questions, 10));
     expect(score).toMatchObject({ correct: 10, total: 25, percent: 40 });
-    expect(score.byDomain.map((d) => d.domainId)).toEqual(fixture.domains.map((d) => d.id));
-    expect(score.byDomain.map((d) => d.name)).toEqual(fixture.domains.map((d) => d.name));
+    expect(score.byDomain.map((d) => d.domainId)).toEqual(profile.domains.map((d) => d.id));
+    expect(score.byDomain.map((d) => d.name)).toEqual(profile.domains.map((d) => d.name));
     expect(score.byDomain.map((d) => [d.correct, d.total])).toEqual([
       [10, 10],
       [0, 7],
@@ -107,18 +111,18 @@ describe('scoreAttempt — total, percentual e por domínio', () => {
   });
 
   it('adds up the domains to the attempt total', () => {
-    const score = scoreAttempt(fixture, rightAnswers(fixture.questions, 14));
+    const score = scoreAttempt(input, rightAnswers(fixture.questions, 14));
     expect(score.byDomain.reduce((sum, d) => sum + d.correct, 0)).toBe(score.correct);
     expect(score.byDomain.reduce((sum, d) => sum + d.total, 0)).toBe(score.total);
   });
 
   it('counts a multiple-choice question with an excess mark as wrong inside the total', () => {
     const answers = { ...rightAnswers(fixture.questions), [multiple.id]: [...correctLetters(multiple), wrongLetter(multiple)] };
-    expect(scoreAttempt(fixture, answers).correct).toBe(24);
+    expect(scoreAttempt(input, answers).correct).toBe(24);
   });
 
   it('ignores answers for questions that are not in the attempt', () => {
-    expect(scoreAttempt(fixture, { zzz: ['A'] }).correct).toBe(0);
+    expect(scoreAttempt(input, { zzz: ['A'] }).correct).toBe(0);
   });
 
   it('reports 0% and not passed when there are no questions', () => {
@@ -128,8 +132,8 @@ describe('scoreAttempt — total, percentual e por domínio', () => {
 
 describe('scoreAttempt — aprovado ou reprovado com inteiros', () => {
   it('passes with 18 of 25 (72%) and fails with 17 of 25 (68%) against the 70% cut', () => {
-    expect(scoreAttempt(fixture, rightAnswers(fixture.questions, 18)).passed).toBe(true);
-    expect(scoreAttempt(fixture, rightAnswers(fixture.questions, 17)).passed).toBe(false);
+    expect(scoreAttempt(input, rightAnswers(fixture.questions, 18)).passed).toBe(true);
+    expect(scoreAttempt(input, rightAnswers(fixture.questions, 17)).passed).toBe(false);
   });
 
   it('passes exactly at the cut: 4 of 5 against 80%', () => {
@@ -151,5 +155,22 @@ describe('scoreAttempt — aprovado ou reprovado com inteiros', () => {
     expect(score.percent).toBe(70);
     expect(score.passed).toBe(false);
     expect(scoreAttempt(profile, profile.answersWith(140)).passed).toBe(true);
+  });
+});
+
+describe('scoreAttempt — o resultado respeita o contrato ExamResultSchema', () => {
+  it('produces a valid ExamResult for a perfect, a partial and a blank attempt', () => {
+    for (const answers of [rightAnswers(fixture.questions), rightAnswers(fixture.questions, 10), {}]) {
+      expect(ExamResultSchema.safeParse(scoreAttempt(input, answers)).success).toBe(true);
+    }
+  });
+
+  it('produces a valid ExamResult when there are no questions', () => {
+    expect(ExamResultSchema.safeParse(scoreAttempt({ questions: [], domains: [], passingScorePercent: 70 }, {})).success).toBe(true);
+  });
+
+  it('produces a valid ExamResult in the rounding edge cases', () => {
+    const tiny = tinyProfile(200, 70);
+    expect(ExamResultSchema.safeParse(scoreAttempt(tiny, tiny.answersWith(139))).success).toBe(true);
   });
 });

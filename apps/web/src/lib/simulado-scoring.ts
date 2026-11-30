@@ -2,30 +2,13 @@
  * TEMPORÁRIO (Fatia 1): pontuação do simulado. É regra de negócio fora de `domain`, aprovada como
  * exceção à regra 1 do CLAUDE.md. Função pura, sem React: sai na Fatia 3, movida como está para `quiz/domain`.
  */
-import type { SimuladoAnswers, SimuladoDomain, SimuladoQuestion } from './simulado-types';
+import type { ExamAnswers, ExamDomain, ExamQuestion, ExamResult } from '@studyforge/shared/contracts';
 
+/** Entrada da pontuação: as questões do simulado e o que o perfil da prova dá (domínios e nota de corte). */
 export interface ScoringInput {
-  readonly questions: readonly SimuladoQuestion[];
-  readonly domains: readonly SimuladoDomain[];
+  readonly questions: readonly ExamQuestion[];
+  readonly domains: readonly ExamDomain[];
   readonly passingScorePercent: number;
-}
-
-export interface DomainScore {
-  readonly domainId: string;
-  readonly name: string;
-  readonly correct: number;
-  readonly total: number;
-  /** Arredondado, só para exibir. */
-  readonly percent: number;
-}
-
-export interface AttemptScore {
-  readonly correct: number;
-  readonly total: number;
-  /** Arredondado, só para exibir. Aprovação nunca usa este valor. */
-  readonly percent: number;
-  readonly passed: boolean;
-  readonly byDomain: readonly DomainScore[];
 }
 
 /** Percentual arredondado para exibição. Nunca use para decidir aprovação. */
@@ -37,7 +20,7 @@ function displayPercent(correct: number, total: number): number {
  * Tudo ou nada: só conta se o aluno marcou exatamente as alternativas corretas.
  * Falta, excesso, letra repetida ou letra inexistente são erro. Não há nota parcial.
  */
-export function isAnswerCorrect(question: SimuladoQuestion, selected: readonly string[]): boolean {
+export function isAnswerCorrect(question: ExamQuestion, selected: readonly string[]): boolean {
   const correct = new Set(question.alternatives.filter((alternative) => alternative.isCorrect).map((alternative) => alternative.letter));
   if (selected.length !== correct.size) {
     return false;
@@ -46,7 +29,7 @@ export function isAnswerCorrect(question: SimuladoQuestion, selected: readonly s
   return marked.size === correct.size && [...marked].every((letter) => correct.has(letter));
 }
 
-export function scoreAttempt(input: ScoringInput, answers: SimuladoAnswers): AttemptScore {
+export function scoreAttempt(input: ScoringInput, answers: ExamAnswers): ExamResult {
   const hitsByDomain = new Map<string, { correct: number; total: number }>();
   let correct = 0;
 

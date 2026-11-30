@@ -1,10 +1,10 @@
 'use client';
 
 import { useEffect, useId, useMemo, useReducer, useRef, useState } from 'react';
-import { simuladoFixture } from '../lib/simulado-fixture';
+import type { ExamMode } from '@studyforge/shared/contracts';
+import { simuladoFixture, type SimuladoFixture } from '../lib/simulado-fixture';
 import { scoreAttempt } from '../lib/simulado-scoring';
 import { initialSession, isQuestionLocked, sessionReducer, unansweredCount, type SessionAction, type SessionState } from '../lib/simulado-session';
-import type { SimuladoFixture, SimuladoMode } from '../lib/simulado-types';
 import { ExamTimer } from './exam-timer';
 import { FictitiousNotice } from './fictitious-notice';
 import { ModePicker } from './mode-picker';
@@ -25,9 +25,9 @@ const plural = (count: number, one: string, many: string) => (count === 1 ? one 
 /** Estado de tela e composição. As regras dos modos vivem em `lib/simulado-session` (TEMPORÁRIO, Fatia 1). */
 export function SimuladoScreen({ fixture = simuladoFixture, tickMs = 1000 }: SimuladoScreenProps) {
   const ids = useId();
-  const config = useMemo(() => ({ questions: fixture.questions, durationMinutes: fixture.durationMinutes }), [fixture]);
+  const config = useMemo(() => ({ questions: fixture.questions, durationMinutes: fixture.profile.durationMinutes }), [fixture]);
   const [state, dispatch] = useReducer((current: SessionState, action: SessionAction) => sessionReducer(current, action, config), initialSession);
-  const [chosenMode, setChosenMode] = useState<SimuladoMode>('STUDY');
+  const [chosenMode, setChosenMode] = useState<ExamMode>('STUDY');
   const [confirmingFinish, setConfirmingFinish] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const confirmRef = useRef<HTMLHeadingElement>(null);
@@ -60,7 +60,7 @@ export function SimuladoScreen({ fixture = simuladoFixture, tickMs = 1000 }: Sim
     }
   }, [confirmingFinish]);
 
-  const score = useMemo(() => (state.phase === 'RESULT' ? scoreAttempt(fixture, state.answers) : null), [fixture, state.phase, state.answers]);
+  const score = useMemo(() => (state.phase === 'RESULT' ? scoreAttempt({ questions: fixture.questions, domains: fixture.profile.domains, passingScorePercent: fixture.profile.passingScorePercent }, state.answers) : null), [fixture, state.phase, state.answers]);
   const question = fixture.questions[state.currentIndex];
   const isStudy = state.mode === 'STUDY';
   const locked = isQuestionLocked(state, question.id);
@@ -93,7 +93,7 @@ export function SimuladoScreen({ fixture = simuladoFixture, tickMs = 1000 }: Sim
 
             <QuestionView
               question={question}
-              domainName={fixture.domains.find((domain) => domain.id === question.domainId)?.name ?? ''}
+              domainName={fixture.profile.domains.find((domain) => domain.id === question.domainId)?.name ?? ''}
               index={state.currentIndex}
               total={fixture.questions.length}
               selected={selected}
@@ -111,7 +111,7 @@ export function SimuladoScreen({ fixture = simuladoFixture, tickMs = 1000 }: Sim
                   <button
                     type="button"
                     className={`${styles.primary} ${styles.bitcount}`}
-                    disabled={!locked && selected.length !== question.selectCount}
+                    disabled={!locked && selected.length !== question.type.correct}
                     onClick={() => dispatch(locked ? { type: 'next' } : { type: 'confirm', questionId: question.id })}
                   >
                     {!locked ? 'Confirmar resposta' : isLast ? 'Ver resultado' : 'Próxima questão'}

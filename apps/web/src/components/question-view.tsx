@@ -1,9 +1,9 @@
 import { useId, type Ref } from 'react';
-import type { SimuladoQuestion } from '../lib/simulado-types';
+import type { ExamQuestion } from '@studyforge/shared/contracts';
 import styles from './simulado-screen.module.css';
 
 interface QuestionViewProps {
-  readonly question: SimuladoQuestion;
+  readonly question: ExamQuestion;
   readonly domainName: string;
   readonly index: number;
   readonly total: number;
@@ -16,9 +16,9 @@ interface QuestionViewProps {
 
 export function QuestionView({ question, domainName, index, total, selected, locked, onSelect, headingRef }: QuestionViewProps) {
   const ids = useId();
-  const multiple = question.selectCount > 1;
-  const hint = `Marque ${question.selectCount} ${question.selectCount === 1 ? 'alternativa' : 'alternativas'}`;
-  const full = selected.length >= question.selectCount;
+  const multiple = question.type.correct > 1;
+  const hint = `Marque ${question.type.correct} ${question.type.correct === 1 ? 'alternativa' : 'alternativas'}`;
+  const full = selected.length >= question.type.correct;
 
   return (
     <section className={styles.panel} aria-labelledby={`${ids}-heading`}>
