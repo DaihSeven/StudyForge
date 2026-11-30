@@ -115,7 +115,7 @@ O banco por certificação **deixa de ser backlog da Etapa 4 e passa a ser o nú
 ### Negativos ❌ e riscos
 
 1. **O código atual contradiz várias regras** (tipos fixos, IA por texto e quantidade, limite em gerações, ausência de explicação, de perfil e do contexto `quiz`). A lista está na análise de lacunas do PR que introduz este ADR. Nada é corrigido aqui.
-2. **O orçamento por mentor conta só tokens de saída**, mas a cota dos provedores conta entrada e saída, e o tool calling reenvia a conversa a cada rodada (ADR-010, itens 9 e 15). Sem medir o total por geração, o teto global em tokens não é confiável.
+2. **O orçamento por mentor conta só tokens de saída**, mas a cota dos provedores conta entrada e saída, e o tool calling reenvia a conversa a cada rodada (ADR-010, itens 9 e 17, e Consequências, item 2). Sem medir o total por geração, o teto global em tokens não é confiável.
 3. **Exclusão de conta:** as chaves estrangeiras usam `onDelete: Restrict` (ADR-009). O use case de exclusão precisa remover tentativas e vínculos explicitamente.
 4. **Trabalho editorial:** o banco geral e os guias dependem do admin transcrever guias oficiais e cadastrar muitas questões originais, e de reconferir os guias a cada versão da prova.
 5. Sem organização pessoal, simulados individuais fora de uma organização não existem por enquanto.
