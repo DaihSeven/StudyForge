@@ -28,6 +28,7 @@ const view = {
   certification: { provider: 'Exemplo', name: 'Fictícia', code: 'FIC-01' },
   guideVersion: 'ficticia-1',
   durationMinutes: 30,
+  domains: [{ id: 'D1', name: 'Domínio 1' }],
   questions: [questionView],
   progress: { ...progress, deadlineAt: 1_700_001_800_000 },
 };
@@ -73,6 +74,12 @@ describe('AttemptProgressSchema e ExamAttemptViewSchema', () => {
   });
   it('accepts a complete attempt view and returns it unchanged', () => {
     expect(ExamAttemptViewSchema.parse(view)).toEqual(view);
+  });
+  it('requires the domains (id and name) to show the domain of each question', () => {
+    expect(ok(ExamAttemptViewSchema, { ...view, domains: [] })).toBe(false);
+    expect(ok(ExamAttemptViewSchema, { ...view, domains: [{ id: 'D1', name: ' ' }] })).toBe(false);
+    const { domains: _omitted, ...withoutDomains } = view;
+    expect(ok(ExamAttemptViewSchema, withoutDomains)).toBe(false);
   });
   it('rejects a view without questions, without attemptId and with a duration below 1', () => {
     expect(ok(ExamAttemptViewSchema, { ...view, questions: [] })).toBe(false);

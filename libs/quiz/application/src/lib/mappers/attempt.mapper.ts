@@ -22,6 +22,7 @@ export function toView(attempt: ExamAttempt, nowMs: number): ExamAttemptView {
     certification: { ...state.profile.props.certification },
     guideVersion: state.guideVersion,
     durationMinutes: state.durationMinutes,
+    domains: state.profile.props.domains.map((domain) => ({ id: domain.id, name: domain.name })),
     questions: state.questions.map(({ props }) => ({
       id: props.id,
       domainId: props.domainId,

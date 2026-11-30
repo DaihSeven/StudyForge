@@ -1,17 +1,16 @@
-import type { ExamQuestion } from '@studyforge/shared/contracts';
-import { isAnswerCorrect } from '../lib/simulado-scoring';
+import type { QuestionFeedback } from '@studyforge/shared/contracts';
 import styles from './simulado-screen.module.css';
 
-export function StudyFeedback({ question, selected }: { readonly question: ExamQuestion; readonly selected: readonly string[] }) {
-  const letters = question.alternatives.filter((alternative) => alternative.isCorrect).map((alternative) => alternative.letter);
+/** Feedback do estudo, exatamente como o servidor devolveu: a tela não decide se acertou nem qual é a correta. */
+export function StudyFeedback({ feedback }: { readonly feedback: QuestionFeedback }) {
   return (
     <div className={styles.feedbackBox}>
       <p className={styles.verdict}>
-        <strong>{isAnswerCorrect(question, selected) ? 'Correta.' : 'Incorreta.'}</strong>
+        <strong>{feedback.isCorrect ? 'Correta.' : 'Incorreta.'}</strong>
       </p>
-      <p>{`Resposta correta: ${letters.join(', ')}.`}</p>
+      <p>{`Resposta correta: ${feedback.correctLetters.join(', ')}.`}</p>
       <p>
-        <strong>Explicação:</strong> {question.explanation}
+        <strong>Explicação:</strong> {feedback.explanation}
       </p>
     </div>
   );

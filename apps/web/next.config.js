@@ -18,6 +18,11 @@ const nextConfig = {
         source: '/api/draft-questions/:path*',
         destination: `${apiProxyTarget}/api/draft-questions/:path*`,
       },
+      // Simulado: a tentativa vive na API (quiz); o web só repassa. `:path*` casa também `/api/exam-attempts` sem sufixo.
+      {
+        source: '/api/exam-attempts/:path*',
+        destination: `${apiProxyTarget}/api/exam-attempts/:path*`,
+      },
     ];
   },
 };

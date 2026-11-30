@@ -42,6 +42,7 @@ describe('StartExamAttemptUseCase', () => {
     expect(view).toMatchObject({ mode: 'STUDY', guideVersion: 'ficticia-1', durationMinutes: 10 });
     expect(view.progress).toMatchObject({ status: 'ANSWERING', deadlineAt: null, currentIndex: 0, serverNow: T0 });
     expect(view.questions.map((q) => q.id)).toEqual(['q1', 'q2', 'q3', 'q4']);
+    expect(view.domains).toEqual([{ id: 'D1', name: 'Domínio 1' }, { id: 'D2', name: 'Domínio 2' }]);
     expect(ctx.repository.items.size).toBe(1);
   });
 

@@ -45,6 +45,8 @@ export const ExamAttemptViewSchema = z.object({
   guideVersion: nonBlankText,
   /** Duração da prova já escalada pelo tamanho do simulado, em minutos. */
   durationMinutes: z.number().int().min(1),
+  /** Nome de cada domínio, para a tela mostrar o domínio da questão. */
+  domains: z.array(z.object({ id: nonBlankText, name: nonBlankText })).min(1),
   questions: z.array(ExamQuestionViewSchema).min(1),
   progress: AttemptProgressSchema,
 });

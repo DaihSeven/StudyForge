@@ -335,3 +335,106 @@ Test Suites: 1 passed, 1 total
 Tests:       10 passed, 10 total
 ```
 
+## Ciclo 10 — web: cliente HTTP da tentativa (`apps/web/src/lib/exam-attempt-client.ts`)
+
+O web passa a falar com a API pelo proxy do Next e a validar cada resposta com os contratos. Sem regra de negócio no cliente.
+
+```
+$ npx nx test web --skip-nx-cache --output-style=static -- exam-attempt-client   # RED
+  ● createExamAttemptClient › start: POSTs the mode to /api/exam-attempts and returns the view validated by the contract
+  ● createExamAttemptClient › select: PUTs questionId and letter to /:id/answers
+  ● createExamAttemptClient › confirm, finish, read and result use the right method and path
+  ● createExamAttemptClient › encodes the attempt id in the path
+  ● createExamAttemptClient › turns an API error into { ok: false } with the status, the code and the message of the API
+  ● createExamAttemptClient › turns a network failure into API_UNAVAILABLE
+  ● createExamAttemptClient › turns a 5xx without the API JSON (the Next proxy answering) into API_UNAVAILABLE
+  ● createExamAttemptClient › turns a 4xx without JSON into a generic HTTP_ code
+  ● createExamAttemptClient › rejects a response that does not match the contract (INVALID_RESPONSE), including a question that leaks isCorrect
+Test Suites: 1 failed, 1 total
+Tests:       9 failed, 9 total
+```
+
+```
+$ npx nx test web --skip-nx-cache --output-style=static -- exam-attempt-client   # GREEN
+Test Suites: 1 passed, 1 total
+Tests:       9 passed, 9 total
+```
+
+## Ciclo 11 — web: a tela do simulado consome a API pelos contratos (`simulado-screen`)
+
+O spec da tela foi reescrito com um dublê da API (`specs/helpers/fake-exam-api.ts`, só no teste). O RED roda contra a tela ANTIGA (fixture local, sem `fetchImpl`): ela ainda não fala com a API.
+
+```
+$ npx nx test web --skip-nx-cache --output-style=static -- simulado-screen   # RED
+  ● SimuladoScreen — escolha do modo › starts the attempt by POSTing the chosen mode and shows the first question
+  ● SimuladoScreen — escolha do modo › shows an alert and stays on the mode choice when the API is unreachable, and lets the student try again
+  ● SimuladoScreen — escolha do modo › shows the message of the API when it answers with an error (e.g. 503 without the demo student)
+  ● SimuladoScreen — questão › shows the progress, the domain, the certification and the alternatives in the original order
+  ● SimuladoScreen — questão › uses radios for a 1-correct question with the hint "Marque 1 alternativa" linked by aria-describedby
+  ● SimuladoScreen — questão › uses checkboxes for a 2-correct question and disables the others once two are marked, until one is unmarked
+  ● SimuladoScreen — questão › sends each mark to the API and shows what the server says is marked
+  ● SimuladoScreen — questão › shows an alert and keeps the previous marks when the API fails on a mark
+  ● SimuladoScreen — questão › moves the focus to the question heading when the question changes
+  ● SimuladoScreen — modo estudo › has no timer and keeps "Confirmar resposta" disabled until the answer is complete
+  ● SimuladoScreen — modo estudo › shows no answer key nor explanation before confirming: nothing from the server carries it
+  ● SimuladoScreen — modo estudo › after confirming shows "Correta.", the correct letters and the explanation from the server, and locks the alternatives
+  ● SimuladoScreen — modo estudo › says "Incorreta." and shows the correct alternative when the answer is wrong
+  ● SimuladoScreen — modo estudo › goes to the next question and, on the last one, offers "Ver resultado"
+  ● SimuladoScreen — modo estudo › keeps the focus on the same button when it turns from "Confirmar resposta" into "Próxima questão"
+  ● SimuladoScreen — modo prova › shows the timer from the server deadline, ticking down without a polite announcement every second
+  ● SimuladoScreen — modo prova › announces 5 minutes and 1 minute left in a polite region
+  ● SimuladoScreen — modo prova › gives no feedback and no confirm button, and lets the student change the answer
+  ● SimuladoScreen — modo prova › has a navigator that says answered or blank and moves between questions without calling the API
+  ● SimuladoScreen — modo prova › asks for confirmation before sending, counting the blank questions in the plural and in the singular, and can go back
+  ● SimuladoScreen — modo prova › asks the API to finish when the time runs out, and says that it was sent automatically
+  ● SimuladoScreen — resultado › in study mode shows hits, percentage and the table by domain, with no pass/fail and no review list
+  ● SimuladoScreen — resultado › in exam mode shows approved, the review with every explanation and the correct letters
+  ● SimuladoScreen — resultado › in exam mode shows not approved with every question blank
+  ● SimuladoScreen — resultado › moves the focus to the result heading, and "Refazer simulado" goes back to the mode choice with a new attempt
+  ● SimuladoScreen — resultado › shows an alert when finishing fails and keeps the student on the questions
+Test Suites: 1 failed, 1 total
+Tests:       26 failed, 3 passed, 29 total
+```
+
+## Ciclo 11a — a visão da tentativa traz os domínios (id e nome)
+
+A tela mostra "Domínio: nome" em cada questão; a questão só tem `domainId`. Teste novo no contrato, RED, depois o schema e o mapper.
+
+```
+$ npx nx test shared-contracts --skip-nx-cache --output-style=static -- exam-attempt-api   # RED
+  ● AttemptProgressSchema e ExamAttemptViewSchema › accepts a complete attempt view and returns it unchanged
+  ● AttemptProgressSchema e ExamAttemptViewSchema › requires the domains (id and name) to show the domain of each question
+Test Suites: 1 failed, 1 total
+Tests:       2 failed, 17 passed, 19 total
+```
+
+```
+$ npx nx test shared-contracts --skip-nx-cache --output-style=static -- exam-attempt-api   # GREEN
+Test Suites: 1 passed, 1 total
+Tests:       19 passed, 19 total
+```
+
+```
+$ npx nx test quiz-application --skip-nx-cache --output-style=static -- use-cases   # GREEN (mapper e spec da aplicação)
+Test Suites: 1 passed, 1 total
+Tests:       19 passed, 19 total
+```
+
+```
+$ npx nx test web --skip-nx-cache --output-style=static -- simulado-screen|exam-attempt-client   # GREEN, tentativa 1: 3 falhas por erro do próprio spec (ver nota abaixo)
+  ● SimuladoScreen — modo prova › asks for confirmation before sending, counting the blank questions in the plural and in the singular, and can go back
+  ● SimuladoScreen — resultado › in study mode shows hits, percentage and the table by domain, with no pass/fail and no review list
+  ● SimuladoScreen — resultado › in exam mode shows approved, the review with every explanation and the correct letters
+Test Suites: 1 failed, 1 passed, 2 total
+Tests:       3 failed, 35 passed, 38 total
+```
+
+
+Nota: na tentativa 1, 3 testes falharam por erro do PRÓPRIO spec (marcava a questão 2 e 3 sem navegar até elas; um `getByText` achava dois domínios com "2 de 2"). Corrigidos no spec, sem mexer na tela; tentativa 2 abaixo.
+
+```
+$ npx nx test web --skip-nx-cache --output-style=static -- simulado-screen|exam-attempt-client   # GREEN, tentativa 2
+Test Suites: 2 passed, 2 total
+Tests:       38 passed, 38 total
+```
+

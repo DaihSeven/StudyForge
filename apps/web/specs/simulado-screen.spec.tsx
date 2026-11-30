@@ -1,362 +1,353 @@
 import React from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { SimuladoScreen } from '../src/components/simulado-screen';
-import { simuladoFixture as fixture } from '../src/lib/simulado-fixture';
-import type { ExamQuestion } from '@studyforge/shared/contracts';
+import { altText, createFakeExamApi, DOMAIN_NAMES, explanationOf, FAKE_QUESTIONS, type FakeExamApi } from './helpers/fake-exam-api';
 
-const questionAt = (index: number) => fixture.questions[index];
-const multiple = fixture.questions.find((q) => q.type.correct === 2) as ExamQuestion;
-const multipleIndex = fixture.questions.indexOf(multiple);
-const correct = (q: ExamQuestion) => q.alternatives.filter((a) => a.isCorrect);
-const wrong = (q: ExamQuestion) => q.alternatives.filter((a) => !a.isCorrect);
-
-/** Controle (radio ou checkbox) da alternativa cujo texto contém `text`. */
+/** Controle (radio ou checkbox) da alternativa cujo texto é `text`. */
 const control = (text: string) =>
-  [...screen.queryAllByRole('radio'), ...screen.queryAllByRole('checkbox')].find((el) => (el.closest('label')?.textContent ?? '').includes(text)) as HTMLElement;
-const click = (text: string) => fireEvent.click(control(text));
-const button = (name: string | RegExp) => screen.getByRole('button', { name });
-const press = (name: string | RegExp) => fireEvent.click(button(name));
+  [...screen.queryAllByRole('radio'), ...screen.queryAllByRole('checkbox')].find((el) => (el.closest('label')?.textContent ?? '').includes(text)) as HTMLInputElement;
+const alt = (questionId: string, letter: string) => control(altText(questionId, letter));
+const button = (name: string | RegExp) => screen.getByRole('button', { name }) as HTMLButtonElement;
+const act2 = (fn: () => void) => act(async () => fn());
+const click = (element: HTMLElement) => act2(() => fireEvent.click(element));
+const press = (name: string | RegExp) => click(button(name));
+const mark = async (questionId: string, ...letters: string[]) => {
+  for (const letter of letters) {
+    await click(alt(questionId, letter));
+  }
+};
 
-function startStudy() {
-  render(<SimuladoScreen />);
-  fireEvent.click(screen.getByRole('radio', { name: /Modo estudo/ }));
-  press('Iniciar simulado');
+let api: FakeExamApi;
+beforeEach(() => {
+  api = createFakeExamApi({ durationMinutes: 10 });
+});
+afterEach(() => {
+  jest.useRealTimers();
+});
+
+async function renderScreen(props: { tickMs?: number } = {}) {
+  render(<SimuladoScreen fetchImpl={api.fetch} {...props} />);
 }
-function startExam(props = {}) {
-  render(<SimuladoScreen {...props} />);
-  fireEvent.click(screen.getByRole('radio', { name: /Modo prova/ }));
-  press('Iniciar simulado');
+async function start(mode: 'Modo estudo' | 'Modo prova', props: { tickMs?: number } = {}) {
+  await renderScreen(props);
+  await click(screen.getByRole('radio', { name: mode }));
+  await press('Iniciar simulado');
 }
-const answerCorrectly = (q: ExamQuestion) => correct(q).forEach((a) => click(a.text));
-/** Estudo: responde certo e avança nas questões de `from` (inclusive) a `to` (exclusive), 0-based. */
-function studyRange(from: number, to: number) {
-  for (let i = from; i < to; i += 1) {
-    answerCorrectly(questionAt(i));
-    press('Confirmar resposta');
-    press(i === fixture.questions.length - 1 ? 'Ver resultado' : 'Próxima questão');
+/** Estudo: responde certo (gabarito da fake) e avança, da questão `from` até `to` (exclusive). */
+async function studyThrough(to: number) {
+  for (let i = 0; i < to; i += 1) {
+    const q = FAKE_QUESTIONS[i];
+    await mark(q.id, ...q.correct);
+    await press('Confirmar resposta');
+    await press(i === FAKE_QUESTIONS.length - 1 ? 'Ver resultado' : 'Próxima questão');
   }
 }
-const live = (container: HTMLElement) => container.querySelectorAll('[aria-live="polite"]');
 
 describe('SimuladoScreen — escolha do modo', () => {
-  it('shows the title, the certification, the question count and the fictitious notice', () => {
-    render(<SimuladoScreen />);
+  it('shows the title, the mode group with study selected, and the fictitious notice', async () => {
+    await renderScreen();
     expect(screen.getByRole('heading', { level: 1, name: 'Simulado' })).toBeTruthy();
     expect(screen.getByRole('heading', { level: 2, name: 'Escolha o modo' })).toBeTruthy();
     expect(screen.getByRole('note').textContent).toContain('FICTÍCIO');
-    expect(screen.getByText(/EXEMPLO-FD/)).toBeTruthy();
-    expect(screen.getByText(/25 questões/)).toBeTruthy();
-  });
-
-  it('offers study and exam as radios in a named group, with the study mode selected by default', () => {
-    render(<SimuladoScreen />);
     const group = screen.getByRole('group', { name: 'Modo do simulado' });
-    const radios = within(group).getAllByRole('radio');
-    expect(radios.map((r) => (r as HTMLInputElement).labels?.[0].textContent)).toEqual(['Modo estudo', 'Modo prova']);
-    expect((radios[0] as HTMLInputElement).checked).toBe(true);
+    const radios = within(group).getAllByRole('radio') as HTMLInputElement[];
+    expect(radios.map((r) => r.labels?.[0].textContent)).toEqual(['Modo estudo', 'Modo prova']);
+    expect(radios[0].checked).toBe(true);
   });
 
-  it('describes each mode through aria-describedby, the exam one with the profile time', () => {
-    render(<SimuladoScreen />);
-    const study = screen.getByRole('radio', { name: 'Modo estudo' });
-    const exam = screen.getByRole('radio', { name: 'Modo prova' });
-    expect(study.getAttribute('aria-describedby')).toBeTruthy();
-    const studyText = document.getElementById(study.getAttribute('aria-describedby') as string)?.textContent;
-    const examText = document.getElementById(exam.getAttribute('aria-describedby') as string)?.textContent;
-    expect(studyText).toContain('sem limite de tempo');
-    expect(examText).toContain('30 minutos');
-    expect(examText).toContain('envio automático');
+  it('describes each mode through aria-describedby, the exam one mentioning the automatic send', async () => {
+    await renderScreen();
+    const describe = (name: string) => document.getElementById(screen.getByRole('radio', { name }).getAttribute('aria-describedby') as string)?.textContent;
+    expect(describe('Modo estudo')).toContain('sem limite de tempo');
+    expect(describe('Modo prova')).toContain('envio automático');
+  });
+
+  it('does not call the API before the student starts', async () => {
+    await renderScreen();
+    expect(api.calls).toHaveLength(0);
+  });
+
+  it('starts the attempt by POSTing the chosen mode and shows the first question', async () => {
+    await start('Modo prova');
+    expect(api.calls[0]).toMatchObject({ method: 'POST', path: '/', body: { mode: 'EXAM' } });
+    expect(await screen.findByRole('heading', { level: 2, name: 'Questão 1 de 4' })).toBeTruthy();
+  });
+
+  it('shows an alert and stays on the mode choice when the API is unreachable, and lets the student try again', async () => {
+    api.networkDownNext();
+    await start('Modo estudo');
+    expect(screen.getByRole('alert').textContent).toContain('Não foi possível falar com o servidor');
+    expect(screen.getByRole('heading', { level: 2, name: 'Escolha o modo' })).toBeTruthy();
+    await press('Iniciar simulado');
+    expect(await screen.findByRole('heading', { level: 2, name: 'Questão 1 de 4' })).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('shows the message of the API when it answers with an error (e.g. 503 without the demo student)', async () => {
+    api.failNext(503, { code: 'DEMO_STUDENT_NOT_CONFIGURED', message: 'Set DEMO_STUDENT_ID on the API server.' });
+    await start('Modo estudo');
+    expect(screen.getByRole('alert').textContent).toContain('Set DEMO_STUDENT_ID on the API server.');
   });
 });
 
 describe('SimuladoScreen — questão', () => {
-  it('shows the progress, the domain and the statement as the name of the group, with the alternatives in the original order', () => {
-    startStudy();
-    expect(screen.getByRole('heading', { level: 2, name: 'Questão 1 de 25' })).toBeTruthy();
-    expect(screen.getByText(/Conceitos e hábitos digitais/)).toBeTruthy();
-    const group = screen.getByRole('group', { name: questionAt(0).statement });
+  it('shows the progress, the domain, the certification and the alternatives in the original order', async () => {
+    await start('Modo estudo');
+    expect(screen.getByRole('heading', { level: 2, name: 'Questão 1 de 4' })).toBeTruthy();
+    expect(screen.getByText(`Domínio: ${DOMAIN_NAMES.D1}`)).toBeTruthy();
+    expect(screen.getByText(/EXEMPLO-FD/)).toBeTruthy();
+    const group = screen.getByRole('group', { name: FAKE_QUESTIONS[0].statement });
     const labels = within(group).getAllByRole('radio').map((r) => (r as HTMLInputElement).labels?.[0].textContent);
-    expect(labels).toEqual(questionAt(0).alternatives.map((a) => `${a.letter}${a.text}`));
+    expect(labels).toEqual(['A', 'B', 'C', 'D'].map((letter) => `${letter}${altText('q1', letter)}`));
   });
 
-  it('uses radios for a 1-correct question, with the hint "Marque 1 alternativa" linked by aria-describedby', () => {
-    startStudy();
-    const group = screen.getByRole('group', { name: questionAt(0).statement });
+  it('uses radios for a 1-correct question with the hint "Marque 1 alternativa" linked by aria-describedby', async () => {
+    await start('Modo estudo');
+    const group = screen.getByRole('group', { name: FAKE_QUESTIONS[0].statement });
     expect(within(group).queryAllByRole('checkbox')).toHaveLength(0);
-    const hint = document.getElementById(group.getAttribute('aria-describedby') as string);
-    expect(hint?.textContent).toBe('Marque 1 alternativa');
+    expect(document.getElementById(group.getAttribute('aria-describedby') as string)?.textContent).toBe('Marque 1 alternativa');
   });
 
-  it('uses checkboxes for a 2-correct question and disables the other boxes once two are marked, until one is unmarked', () => {
-    startExam();
-    press(`Questão ${multipleIndex + 1}, em branco`);
-    const group = screen.getByRole('group', { name: multiple.statement });
-    const boxes = within(group).getAllByRole('checkbox') as HTMLInputElement[];
-    expect(boxes).toHaveLength(5);
-    expect(within(group).queryAllByRole('radio')).toHaveLength(0);
-
-    fireEvent.click(boxes[0]);
-    fireEvent.click(boxes[1]);
-    expect(boxes.map((b) => b.disabled)).toEqual([false, false, true, true, true]);
-    fireEvent.click(boxes[0]);
-    expect(boxes.map((b) => b.disabled)).toEqual([false, false, false, false, false]);
-    fireEvent.click(boxes[3]);
-    expect(boxes.map((b) => b.checked)).toEqual([false, true, false, true, false]);
+  it('uses checkboxes for a 2-correct question and disables the others once two are marked, until one is unmarked', async () => {
+    await start('Modo prova');
+    await press('Questão 2, em branco');
+    const group = screen.getByRole('group', { name: FAKE_QUESTIONS[1].statement });
+    const boxes = () => within(group).getAllByRole('checkbox') as HTMLInputElement[];
+    expect(boxes()).toHaveLength(5);
+    await click(boxes()[0]);
+    await click(boxes()[1]);
+    expect(boxes().map((b) => b.disabled)).toEqual([false, false, true, true, true]);
+    expect(document.getElementById(group.getAttribute('aria-describedby') as string)?.textContent).toBe('Marque 2 alternativas');
+    await click(boxes()[0]);
+    expect(boxes().map((b) => b.disabled)).toEqual([false, false, false, false, false]);
   });
 
-  it('keeps the hint "Marque 2 alternativas" linked by aria-describedby while the boxes are disabled', () => {
-    startExam();
-    press(`Questão ${multipleIndex + 1}, em branco`);
-    const group = screen.getByRole('group', { name: multiple.statement });
-    const boxes = within(group).getAllByRole('checkbox');
-    fireEvent.click(boxes[0]);
-    fireEvent.click(boxes[1]);
-    const hint = document.getElementById(group.getAttribute('aria-describedby') as string);
-    expect(hint?.textContent).toBe('Marque 2 alternativas');
-    expect((boxes[2] as HTMLInputElement).disabled).toBe(true);
-    expect(boxes[2].closest('fieldset')?.getAttribute('aria-describedby')).toBe(group.getAttribute('aria-describedby'));
+  it('sends each mark to the API and shows what the server says is marked', async () => {
+    await start('Modo prova');
+    await mark('q1', 'B', 'C');
+    const puts = api.calls.filter((c) => c.method === 'PUT');
+    expect(puts.map((c) => c.body)).toEqual([{ questionId: 'q1', letter: 'B' }, { questionId: 'q1', letter: 'C' }]);
+    expect(alt('q1', 'C').checked).toBe(true);
+    expect(alt('q1', 'B').checked).toBe(false);
   });
 
-  it('moves the focus to the question heading when the question changes', () => {
-    startStudy();
-    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: 'Questão 1 de 25' }));
+  it('shows an alert and keeps the previous marks when the API fails on a mark', async () => {
+    await start('Modo prova');
+    await mark('q1', 'A');
+    api.failNext(503, { code: 'API_UNAVAILABLE', message: 'Servidor fora do ar.' });
+    await click(alt('q1', 'B'));
+    expect(screen.getByRole('alert').textContent).toContain('Servidor fora do ar.');
+    expect(alt('q1', 'A').checked).toBe(true);
+  });
+
+  it('moves the focus to the question heading when the question changes', async () => {
+    await start('Modo estudo');
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: 'Questão 1 de 4' }));
   });
 });
 
 describe('SimuladoScreen — modo estudo', () => {
-  it('has no timer and keeps "Confirmar resposta" disabled until the answer is complete', () => {
-    startStudy();
+  it('has no timer and keeps "Confirmar resposta" disabled until the answer is complete', async () => {
+    await start('Modo estudo');
     expect(screen.queryByRole('timer')).toBeNull();
-    expect((button('Confirmar resposta') as HTMLButtonElement).disabled).toBe(true);
-    click(correct(questionAt(0))[0].text);
-    expect((button('Confirmar resposta') as HTMLButtonElement).disabled).toBe(false);
+    expect(button('Confirmar resposta').disabled).toBe(true);
+    await mark('q1', 'A');
+    expect(button('Confirmar resposta').disabled).toBe(false);
   });
 
-  it('shows no feedback just by marking, and shows it after confirming: correct, the explanation and the locked alternatives', () => {
-    const { container } = render(<SimuladoScreen />);
-    fireEvent.click(screen.getByRole('radio', { name: /Modo estudo/ }));
-    press('Iniciar simulado');
-    const q = questionAt(0);
-    click(correct(q)[0].text);
-    expect(screen.queryByText('Correta.')).toBeNull();
-    press('Confirmar resposta');
-
-    const region = live(container)[0] as HTMLElement;
-    expect(region.textContent).toContain('Correta.');
-    expect(region.textContent).toContain(q.explanation);
-    expect((screen.getAllByRole('radio') as HTMLInputElement[]).every((r) => r.disabled)).toBe(true);
-    expect(screen.getAllByText('correta')).toHaveLength(1);
-    expect(screen.getByText('sua resposta')).toBeTruthy();
+  it('shows no answer key nor explanation before confirming: nothing from the server carries it', async () => {
+    const { container } = render(<SimuladoScreen fetchImpl={api.fetch} />);
+    await click(screen.getByRole('radio', { name: 'Modo estudo' }));
+    await press('Iniciar simulado');
+    await mark('q1', 'A');
+    expect(container.textContent).not.toContain('EXPLICACAO');
+    expect(container.textContent).not.toContain('Resposta correta');
+    expect(container.querySelectorAll('.alternativeRight, [class*="alternativeRight"]')).toHaveLength(0);
   });
 
-  it('says "Incorreta." and shows the correct alternative when the answer is wrong', () => {
-    startStudy();
-    const q = questionAt(0);
-    click(wrong(q)[0].text);
-    press('Confirmar resposta');
+  it('after confirming shows "Correta.", the correct letters and the explanation from the server, and locks the alternatives', async () => {
+    await start('Modo estudo');
+    await mark('q1', 'A');
+    await press('Confirmar resposta');
+    expect(api.calls.at(-1)).toMatchObject({ method: 'POST', path: '/attempt-fake-1/confirmations', body: { questionId: 'q1' } });
+    expect(screen.getByText('Correta.')).toBeTruthy();
+    expect(screen.getByText('Resposta correta: A.')).toBeTruthy();
+    expect(screen.getByText(new RegExp(explanationOf('q1')))).toBeTruthy();
+    expect(alt('q1', 'A').disabled).toBe(true);
+    expect(within(alt('q1', 'A').closest('label') as HTMLElement).getByText('correta')).toBeTruthy();
+    expect(within(alt('q1', 'A').closest('label') as HTMLElement).getByText('sua resposta')).toBeTruthy();
+  });
+
+  it('says "Incorreta." and shows the correct alternative when the answer is wrong', async () => {
+    await start('Modo estudo');
+    await mark('q1', 'B');
+    await press('Confirmar resposta');
     expect(screen.getByText('Incorreta.')).toBeTruthy();
-    expect(screen.getByText(`Resposta correta: ${correct(q).map((a) => a.letter).join(', ')}.`)).toBeTruthy();
+    expect(within(alt('q1', 'A').closest('label') as HTMLElement).getByText('correta')).toBeTruthy();
   });
 
-  it('goes to the next question and, on the last one, offers "Ver resultado"', () => {
-    startStudy();
-    studyRange(0, 1);
-    expect(screen.getByRole('heading', { level: 2, name: 'Questão 2 de 25' })).toBeTruthy();
-    studyRange(1, 24);
-    expect(screen.getByRole('heading', { level: 2, name: 'Questão 25 de 25' })).toBeTruthy();
-    answerCorrectly(questionAt(24));
-    press('Confirmar resposta');
+  it('goes to the next question and, on the last one, offers "Ver resultado"', async () => {
+    await start('Modo estudo');
+    await studyThrough(3);
+    expect(screen.getByRole('heading', { level: 2, name: 'Questão 4 de 4' })).toBeTruthy();
+    await mark('q4', 'A', 'B');
+    await press('Confirmar resposta');
     expect(button('Ver resultado')).toBeTruthy();
   });
 
-  it('keeps the focus on the same button when it turns from "Confirmar resposta" into "Próxima questão"', () => {
-    startStudy();
-    click(correct(questionAt(0))[0].text);
-    const confirm = button('Confirmar resposta');
-    confirm.focus();
-    fireEvent.click(confirm);
+  it('keeps the focus on the same button when it turns from "Confirmar resposta" into "Próxima questão"', async () => {
+    await start('Modo estudo');
+    await mark('q1', 'A');
+    button('Confirmar resposta').focus();
+    await press('Confirmar resposta');
     expect(document.activeElement).toBe(button('Próxima questão'));
   });
 });
 
 describe('SimuladoScreen — modo prova', () => {
-  beforeEach(() => jest.useFakeTimers());
-  afterEach(() => jest.useRealTimers());
-
-  it('shows the timer with the profile time, with no polite announcement every second', () => {
-    startExam();
-    const timer = screen.getByRole('timer', { name: 'Tempo restante' });
-    expect(timer.textContent).toBe('30:00');
-    expect(timer.getAttribute('aria-live')).not.toBe('polite');
-    act(() => {
-      jest.advanceTimersByTime(1000);
+  it('shows the timer from the server deadline, ticking down without a polite announcement every second', async () => {
+    jest.useFakeTimers();
+    const { container } = render(<SimuladoScreen fetchImpl={api.fetch} tickMs={1000} />);
+    await click(screen.getByRole('radio', { name: 'Modo prova' }));
+    await press('Iniciar simulado');
+    expect(screen.getByRole('timer').textContent).toBe('10:00');
+    await act(async () => {
+      jest.advanceTimersByTime(5000);
     });
-    expect(timer.textContent).toBe('29:59');
+    expect(screen.getByRole('timer').textContent).toBe('09:55');
+    expect(container.querySelector('[aria-live="polite"]')?.textContent).toBe('');
   });
 
-  it('gives no feedback and no confirm button, and lets the student change the answer', () => {
-    startExam();
-    const q = questionAt(0);
-    click(wrong(q)[0].text);
-    expect(screen.queryByText('Incorreta.')).toBeNull();
+  it('announces 5 minutes and 1 minute left in a polite region', async () => {
+    jest.useFakeTimers();
+    const { container } = render(<SimuladoScreen fetchImpl={api.fetch} tickMs={1000} />);
+    await click(screen.getByRole('radio', { name: 'Modo prova' }));
+    await press('Iniciar simulado');
+    await act(async () => {
+      jest.advanceTimersByTime(301_000);
+    });
+    expect(container.querySelector('[aria-live="polite"]')?.textContent).toBe('Faltam 5 minutos.');
+    await act(async () => {
+      jest.advanceTimersByTime(240_000);
+    });
+    expect(container.querySelector('[aria-live="polite"]')?.textContent).toBe('Falta 1 minuto.');
+  });
+
+  it('gives no feedback and no confirm button, and lets the student change the answer', async () => {
+    const { container } = render(<SimuladoScreen fetchImpl={api.fetch} />);
+    await click(screen.getByRole('radio', { name: 'Modo prova' }));
+    await press('Iniciar simulado');
     expect(screen.queryByRole('button', { name: 'Confirmar resposta' })).toBeNull();
-    click(correct(q)[0].text);
-    expect((control(correct(q)[0].text) as HTMLInputElement).checked).toBe(true);
-    expect((control(wrong(q)[0].text) as HTMLInputElement).checked).toBe(false);
+    await mark('q1', 'A');
+    await mark('q1', 'B');
+    expect(alt('q1', 'B').checked).toBe(true);
+    expect(container.textContent).not.toContain('EXPLICACAO');
   });
 
-  it('has a question navigator that says answered or blank and marks the current one', () => {
-    startExam();
-    const nav = screen.getByRole('navigation', { name: 'Navegação entre questões' });
-    expect(within(nav).getAllByRole('button')).toHaveLength(25);
-    expect(button('Questão 1, em branco').getAttribute('aria-current')).toBe('true');
-    expect(button('Questão 2, em branco').getAttribute('aria-current')).toBeNull();
-    click(correct(questionAt(0))[0].text);
-    expect(button('Questão 1, respondida')).toBeTruthy();
-    press('Questão 5, em branco');
-    expect(screen.getByRole('heading', { level: 2, name: 'Questão 5 de 25' })).toBeTruthy();
+  it('has a navigator that says answered or blank and moves between questions without calling the API', async () => {
+    await start('Modo prova');
+    await mark('q1', 'A');
+    const callsBefore = api.calls.length;
+    expect(screen.getByRole('button', { name: 'Questão 1, respondida' }).getAttribute('aria-current')).toBe('true');
+    await press('Questão 3, em branco');
+    expect(screen.getByRole('heading', { level: 2, name: 'Questão 3 de 4' })).toBeTruthy();
+    await press('Questão anterior');
+    expect(screen.getByRole('heading', { level: 2, name: 'Questão 2 de 4' })).toBeTruthy();
+    await press('Próxima questão');
+    expect(screen.getByRole('heading', { level: 2, name: 'Questão 3 de 4' })).toBeTruthy();
+    expect(api.calls).toHaveLength(callsBefore);
   });
 
-  it('moves with "Próxima questão" and "Questão anterior"', () => {
-    startExam();
-    press('Próxima questão');
-    expect(screen.getByRole('heading', { level: 2, name: 'Questão 2 de 25' })).toBeTruthy();
-    press('Questão anterior');
-    expect(screen.getByRole('heading', { level: 2, name: 'Questão 1 de 25' })).toBeTruthy();
-  });
-
-  it('announces 5 minutes and 1 minute left in a polite region', () => {
-    const { container } = render(<SimuladoScreen />);
-    fireEvent.click(screen.getByRole('radio', { name: /Modo prova/ }));
-    press('Iniciar simulado');
-    const region = live(container)[0] as HTMLElement;
-    expect(region.textContent).toBe('');
-    act(() => {
-      jest.advanceTimersByTime((30 * 60 - 5 * 60) * 1000);
-    });
-    expect(region.textContent).toBe('Faltam 5 minutos.');
-    act(() => {
-      jest.advanceTimersByTime(4 * 60 * 1000);
-    });
-    expect(region.textContent).toBe('Falta 1 minuto.');
-  });
-
-  it('asks for confirmation before sending, counting the blank questions, and can go back', () => {
-    startExam();
-    click(correct(questionAt(0))[0].text);
-    press('Finalizar simulado');
-    expect(screen.getByText(/Você deixou 24 questões em branco\. Elas contam como erradas\./)).toBeTruthy();
-    press('Voltar às questões');
-    expect(screen.queryByText(/Você deixou/)).toBeNull();
-    expect(screen.getByRole('heading', { level: 2, name: 'Questão 1 de 25' })).toBeTruthy();
-  });
-
-  it('moves the focus to the confirmation heading when the student asks to finish', () => {
-    startExam();
-    press('Finalizar simulado');
+  it('asks for confirmation before sending, counting the blank questions in the plural and in the singular, and can go back', async () => {
+    await start('Modo prova');
+    await mark('q1', 'A');
+    await press('Finalizar simulado');
+    expect(screen.getByText(/Você deixou 3 questões em branco\. Elas contam como erradas\./)).toBeTruthy();
     expect(document.activeElement).toBe(screen.getByRole('heading', { level: 3, name: 'Enviar o simulado?' }));
+    await press('Voltar às questões');
+    expect(screen.getByRole('heading', { level: 2, name: /Questão 1 de 4/ })).toBeTruthy();
+    await press('Questão 2, em branco');
+    await mark('q2', 'B', 'D');
+    await press('Questão 3, em branco');
+    await mark('q3', 'C');
+    await press('Finalizar simulado');
+    expect(screen.getByText(/Você deixou 1 questão em branco\. Ela conta como errada\./)).toBeTruthy();
   });
 
-  it('says "1 questão em branco" in the singular', () => {
-    startExam();
-    for (let i = 0; i < 24; i += 1) {
-      answerCorrectly(questionAt(i));
-      press('Próxima questão');
-    }
-    press('Finalizar simulado');
-    expect(screen.getByText(/Você deixou 1 questão em branco\./)).toBeTruthy();
-  });
-
-  it('sends the exam automatically when the time runs out and says so', () => {
-    startExam();
-    click(correct(questionAt(0))[0].text);
-    act(() => {
-      jest.advanceTimersByTime(30 * 60 * 1000);
+  it('asks the API to finish when the time runs out, and says that it was sent automatically', async () => {
+    jest.useFakeTimers();
+    render(<SimuladoScreen fetchImpl={api.fetch} tickMs={1000} />);
+    await click(screen.getByRole('radio', { name: 'Modo prova' }));
+    await press('Iniciar simulado');
+    api.now += 10 * 60_000;
+    await act(async () => {
+      jest.advanceTimersByTime(10 * 60_000);
     });
-    expect(screen.getByRole('heading', { level: 2, name: 'Resultado' })).toBeTruthy();
+    expect(api.calls.some((c) => c.path.endsWith('/finish'))).toBe(true);
+    expect(await screen.findByRole('heading', { level: 2, name: 'Resultado' })).toBeTruthy();
     expect(screen.getByText('O tempo acabou e o simulado foi enviado automaticamente.')).toBeTruthy();
-    expect(screen.getByText('Você acertou 1 de 25 (4%).')).toBeTruthy();
   });
 });
 
 describe('SimuladoScreen — resultado', () => {
-  it('in study mode shows hits, percentage and the table by domain, with no pass/fail and no review list', () => {
-    startStudy();
-    studyRange(0, 25);
-    expect(screen.getByRole('heading', { level: 2, name: 'Resultado' })).toBeTruthy();
-    expect(screen.getByText('Você acertou 25 de 25 (100%).')).toBeTruthy();
-    const table = screen.getByRole('table', { name: 'Resultado por domínio' });
-    const rows = within(table).getAllByRole('row').slice(1);
-    expect(rows.map((r) => within(r).getAllByRole('cell').map((c) => c.textContent))).toEqual([
-      ['10 de 10', '100%'],
-      ['7 de 7', '100%'],
-      ['5 de 5', '100%'],
-      ['3 de 3', '100%'],
-    ]);
+  it('in study mode shows hits, percentage and the table by domain, with no pass/fail and no review list', async () => {
+    await start('Modo estudo');
+    await studyThrough(4);
+    expect(await screen.findByRole('heading', { level: 2, name: 'Resultado' })).toBeTruthy();
+    expect(screen.getByText('Você acertou 4 de 4 (100%).')).toBeTruthy();
     expect(screen.queryByText(/Aprovado|Não aprovado/)).toBeNull();
-    expect(screen.queryByText('Explicação:')).toBeNull();
-    expect(screen.queryByRole('heading', { name: 'Revisão das questões' })).toBeNull();
-  });
-
-  it('builds the domain table with a caption and header cells scoped to columns and rows', () => {
-    startStudy();
-    studyRange(0, 25);
+    expect(screen.queryByRole('heading', { level: 3, name: 'Revisão das questões' })).toBeNull();
     const table = screen.getByRole('table', { name: 'Resultado por domínio' });
-    expect(table.querySelector('caption')?.textContent).toBe('Resultado por domínio');
-    const columns = Array.from(table.querySelectorAll('thead th'));
-    expect(columns.map((th) => [th.textContent, th.getAttribute('scope')])).toEqual([
-      ['Domínio', 'col'],
-      ['Acertos', 'col'],
-      ['Percentual', 'col'],
-    ]);
-    const rowHeaders = Array.from(table.querySelectorAll('tbody th'));
-    expect(rowHeaders.map((th) => [th.textContent, th.getAttribute('scope')])).toEqual(
-      fixture.profile.domains.map((d) => [d.name, 'row']),
-    );
+    expect(within(table).getByRole('rowheader', { name: DOMAIN_NAMES.D1 })).toBeTruthy();
+    expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Domínio', 'Acertos', 'Percentual']);
+    expect(within(table).getAllByText('2 de 2')).toHaveLength(2);
   });
 
-  it('in exam mode shows approved against the fictitious cut, every explanation and the correct letters', () => {
-    startExam();
-    fixture.questions.forEach((q) => {
-      answerCorrectly(q);
-      if (q !== fixture.questions[24]) press('Próxima questão');
-    });
-    press('Finalizar simulado');
-    press('Confirmar envio');
-    expect(screen.getByText('Você acertou 25 de 25 (100%).')).toBeTruthy();
-    expect(screen.getByText('Aprovado')).toBeTruthy();
-    expect(screen.getByText(/Nota de corte: 70% \(fictícia\)/)).toBeTruthy();
+  it('in exam mode shows approved, the review with every explanation and the correct letters', async () => {
+    await start('Modo prova');
+    await mark('q1', 'A');
+    await press('Questão 2, em branco');
+    await mark('q2', 'B', 'D');
+    await press('Questão 3, em branco');
+    await mark('q3', 'C');
+    await press('Finalizar simulado');
+    await press('Confirmar envio');
+    expect(await screen.findByText('Aprovado')).toBeTruthy();
+    expect(screen.getByText('Você acertou 3 de 4 (75%).')).toBeTruthy();
     expect(screen.getByRole('heading', { level: 3, name: 'Revisão das questões' })).toBeTruthy();
-    expect(screen.getAllByText('Explicação:')).toHaveLength(25);
-    expect(screen.getAllByText(/Resposta correta:/)).toHaveLength(25);
+    for (const q of FAKE_QUESTIONS) {
+      expect(screen.getByText(new RegExp(explanationOf(q.id)))).toBeTruthy();
+    }
+    expect(screen.getByText('Sua resposta: B, D (certa).')).toBeTruthy();
+    expect(screen.getByText('Sua resposta: em branco (errada).')).toBeTruthy();
   });
 
-  it('in exam mode shows not approved with every question blank, and the blank answers in the review', () => {
-    startExam();
-    press('Finalizar simulado');
-    press('Confirmar envio');
-    expect(screen.getByText('Você acertou 0 de 25 (0%).')).toBeTruthy();
-    expect(screen.getByText('Não aprovado')).toBeTruthy();
-    expect(screen.getAllByText(/Sua resposta: em branco/)).toHaveLength(25);
+  it('in exam mode shows not approved with every question blank', async () => {
+    await start('Modo prova');
+    await press('Finalizar simulado');
+    await press('Confirmar envio');
+    expect(await screen.findByText('Não aprovado')).toBeTruthy();
+    expect(screen.getByText('Você acertou 0 de 4 (0%).')).toBeTruthy();
   });
 
-  it('moves the focus to the result heading', () => {
-    startExam();
-    press('Finalizar simulado');
-    press('Confirmar envio');
-    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: 'Resultado' }));
-  });
-
-  it('restarts with "Refazer simulado": back to the mode choice, answers cleared, same questions', () => {
-    startExam();
-    click(correct(questionAt(0))[0].text);
-    press('Finalizar simulado');
-    press('Confirmar envio');
-    press('Refazer simulado');
+  it('moves the focus to the result heading, and "Refazer simulado" goes back to the mode choice with a new attempt', async () => {
+    await start('Modo prova');
+    await press('Finalizar simulado');
+    await press('Confirmar envio');
+    const heading = await screen.findByRole('heading', { level: 2, name: 'Resultado' });
+    expect(document.activeElement).toBe(heading);
+    await press('Refazer simulado');
     expect(screen.getByRole('heading', { level: 2, name: 'Escolha o modo' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('radio', { name: 'Modo prova' }));
-    press('Iniciar simulado');
-    expect(screen.getByRole('group', { name: questionAt(0).statement })).toBeTruthy();
-    expect((screen.getAllByRole('radio') as HTMLInputElement[]).every((r) => !r.checked)).toBe(true);
+    await press('Iniciar simulado');
+    expect(api.calls.filter((c) => c.method === 'POST' && c.path === '/')).toHaveLength(2);
+  });
+
+  it('shows an alert when finishing fails and keeps the student on the questions', async () => {
+    await start('Modo prova');
+    await press('Finalizar simulado');
+    api.failNext(503, { code: 'API_UNAVAILABLE', message: 'Servidor fora do ar.' });
+    await press('Confirmar envio');
+    expect(screen.getByRole('alert').textContent).toContain('Servidor fora do ar.');
+    expect(screen.queryByRole('heading', { level: 2, name: 'Resultado' })).toBeNull();
   });
 });
