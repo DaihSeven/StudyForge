@@ -5,3 +5,4 @@ export * from './lib/exam-question';
 export * from './lib/exam-quotas';
 export * from './lib/exam-duration';
 export * from './lib/exam-composition';
+export * from './lib/exam-scoring';

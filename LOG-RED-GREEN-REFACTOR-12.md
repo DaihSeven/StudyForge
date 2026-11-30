@@ -120,3 +120,39 @@ Test Suites: 3 passed, 3 total
 Tests:       39 passed, 39 total
 ```
 
+## Ciclo 4 — pontuação movida de `apps/web/src/lib/simulado-scoring.ts` (`exam-scoring`)
+
+Os cenários do spec do web foram portados para o domínio (tipos do domínio, perfil real em vez de domínios soltos).
+
+```
+$ npx nx test quiz-domain --skip-nx-cache --output-style=static -- exam-scoring   # RED
+  ● isAnswerCorrect — tudo ou nada › accepts the single correct alternative of a 1-correct question
+  ● isAnswerCorrect — tudo ou nada › rejects a wrong alternative on a 1-correct question
+  ● isAnswerCorrect — tudo ou nada › rejects a blank answer
+  ● isAnswerCorrect — tudo ou nada › accepts a 2-correct question only when both correct alternatives are marked, in any order
+  ● isAnswerCorrect — tudo ou nada › gives no partial credit: only one of the two correct alternatives is an error
+  ● isAnswerCorrect — tudo ou nada › keeps an excess mark as an error: both correct plus one wrong
+  ● isAnswerCorrect — tudo ou nada › rejects one correct plus one wrong alternative
+  ● isAnswerCorrect — tudo ou nada › does not count a repeated letter twice
+  ● isAnswerCorrect — tudo ou nada › rejects a letter that does not exist in the question
+  ● scoreAttempt — total, percentual e por domínio › scores a perfect attempt as 25 of 25, 100%, with every domain full
+  ● scoreAttempt — total, percentual e por domínio › scores an attempt with every question blank as 0 of 25, 0%, not passed
+  ● scoreAttempt — total, percentual e por domínio › splits the result by domain, in the order of the profile, with the domain names
+  ● scoreAttempt — total, percentual e por domínio › adds up the domains to the attempt total
+  ● scoreAttempt — total, percentual e por domínio › counts a multiple-choice question with an excess mark as wrong inside the total
+  ● scoreAttempt — total, percentual e por domínio › ignores answers for questions that are not in the attempt
+  ● scoreAttempt — total, percentual e por domínio › reports 0% and not passed when there are no questions
+  ● scoreAttempt — aprovado ou reprovado com inteiros › passes with 18 of 25 (72%) and fails with 17 of 25 (68%) against the 70% cut
+  ● scoreAttempt — aprovado ou reprovado com inteiros › passes exactly at the cut: 4 of 5 against 80%
+  ● scoreAttempt — aprovado ou reprovado com inteiros › fails when the rounded percentage reaches the cut but the real value is below it: 2 of 3 against 67%
+  ● scoreAttempt — aprovado ou reprovado com inteiros › fails when 139 of 200 (69.5%, shown as 70%) is compared with a 70% cut
+Test Suites: 1 failed, 1 total
+Tests:       20 failed, 1 passed, 21 total
+```
+
+```
+$ npx nx test quiz-domain --skip-nx-cache --output-style=static -- exam-scoring   # GREEN
+Test Suites: 1 passed, 1 total
+Tests:       21 passed, 21 total
+```
+
