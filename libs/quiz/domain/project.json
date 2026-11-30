@@ -1,0 +1,38 @@
+{
+  "name": "quiz-domain",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/quiz/domain/src",
+  "projectType": "library",
+  "tags": [
+    "scope:quiz",
+    "type:domain"
+  ],
+  "targets": {
+    "build": {
+      "executor": "@nx/js:tsc",
+      "outputs": [
+        "{options.outputPath}"
+      ],
+      "options": {
+        "outputPath": "dist/libs/quiz/domain",
+        "main": "libs/quiz/domain/src/index.ts",
+        "tsConfig": "libs/quiz/domain/tsconfig.lib.json",
+        "assets": [
+          "libs/quiz/domain/*.md"
+        ]
+      }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "options": {
+        "commands": [
+          "tsc --noEmit -p libs/quiz/domain/tsconfig.lib.json",
+          "tsc --noEmit -p libs/quiz/domain/tsconfig.spec.json"
+        ],
+        "parallel": false,
+        "cwd": "{workspaceRoot}"
+      }
+    }
+  }
+}
