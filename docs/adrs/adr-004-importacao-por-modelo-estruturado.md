@@ -1,5 +1,7 @@
 # ADR-004: Importação por modelo estruturado, sem IA paga
 
+> **Parcialmente substituído pelo [ADR-011](adr-011-regras-de-produto-como-fonte-oficial.md).** Continuam valendo o modelo estruturado em JSON e Markdown, o modelo para download, a validação com Zod e os erros por questão. Deixaram de valer os tipos fixos 4/1 e 5/2: a validação passa a ser contra o perfil da prova, e o modelo inclui certificação, domínio e explicação obrigatória (`docs/REGRAS_DO_PRODUTO.md`, seções 5, 6 e 7.1).
+
 **Date:** 2026-11-10  
 **Status:** Accepted  
 **Decision Maker:** Responsável do projeto  

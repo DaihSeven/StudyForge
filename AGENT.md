@@ -5,6 +5,16 @@ outro) que trabalhe neste repositório. Este arquivo foca em *como executar
 tarefas* no repositório; para regras de arquitetura e domínio, ver `CLAUDE.md`
 e `README.md`.
 
+As regras de produto estão em `docs/REGRAS_DO_PRODUTO.md`, que tem precedência
+em conflitos de produto e **não pode ser alterado por nenhuma sessão sem
+aprovação explícita da autora**. Este arquivo não repete essas regras.
+
+**Função de pontuação temporária (Fatia 1).** A Fatia 1 do plano (tela do simulado
+com JSON fixo) terá uma função pura de pontuação e de resultado por domínio em
+`apps/web/src/lib`, marcada como `TEMPORÁRIO` e com testes. É uma exceção
+autorizada à regra 1 do `CLAUDE.md`. Ela **sai na Fatia 3**, quando a pontuação
+passar para `quiz/domain`. Ainda não existe: só entra quando a Fatia 1 começar.
+
 `AGENT.md` complementa o `CLAUDE.md`. Em caso de conflito, as decisões
 específicas registradas no `CLAUDE.md` e no `README.md` prevalecem.
 
@@ -156,5 +166,6 @@ qualquer arquivo:
 
 ## 6. Referências
 
+- Regras de produto (fonte oficial): `docs/REGRAS_DO_PRODUTO.md`
 - Visão de produto, princípios, arquitetura-alvo e roadmap: `README.md`
 - Regras de arquitetura e convenções de código: `CLAUDE.md`

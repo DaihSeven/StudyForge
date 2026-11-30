@@ -1,5 +1,7 @@
 # ADR-007: Organização pessoal, visibilidade e moderação
 
+> **Parcialmente substituído pelo [ADR-011](adr-011-regras-de-produto-como-fonte-oficial.md).** Continua valendo apenas o item 3: o admin da plataforma como `platformRole` no `User`. Organização pessoal, visibilidade e moderação estão adiadas e fora das regras vigentes. A retenção de tentativas foi decidida: até o aluno excluir a conta.
+
 **Date:** 2026-11-10  
 **Status:** Accepted  
 **Decision Maker:** Responsável do projeto  
