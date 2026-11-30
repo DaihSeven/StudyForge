@@ -203,3 +203,35 @@ Test Suites: 1 passed, 1 total
 Tests:       31 passed, 31 total
 ```
 
+## Ciclo 6 — contratos HTTP da tentativa (`shared/contracts`, `exam-attempt-api.schema`)
+
+A questão enviada ao navegador (`ExamQuestionViewSchema`) é `strict` e não tem `isCorrect` nem `explanation`. No RED, o esqueleto `z.object({})` aceita qualquer objeto e descarta os campos: falham os testes de aceitação (campos perdidos) e os de rejeição; passam por acaso só os 2 que esperam aceitar, como "o contrato não confere a aritmética".
+
+```
+$ npx nx test shared-contracts --skip-nx-cache --output-style=static -- exam-attempt-api   # RED
+  ● ExamQuestionViewSchema — a questão que vai para o navegador › accepts a question view and returns it unchanged
+  ● ExamQuestionViewSchema — a questão que vai para o navegador › REJECTS isCorrect on an alternative: the answer key never travels with the question
+  ● ExamQuestionViewSchema — a questão que vai para o navegador › REJECTS an explanation on the question
+  ● ExamQuestionViewSchema — a questão que vai para o navegador › rejects a blank statement, an empty alternatives list and a lowercase letter
+  ● AttemptProgressSchema e ExamAttemptViewSchema › accepts a progress of a study attempt (no deadline) and of an exam attempt (with deadline)
+  ● AttemptProgressSchema e ExamAttemptViewSchema › rejects an unknown status, a negative index and a non-integer time
+  ● AttemptProgressSchema e ExamAttemptViewSchema › accepts a complete attempt view and returns it unchanged
+  ● AttemptProgressSchema e ExamAttemptViewSchema › rejects a view without questions, without attemptId and with a duration below 1
+  ● AttemptProgressSchema e ExamAttemptViewSchema › rejects a view whose question leaks the answer key
+  ● requisições › accepts the mode STUDY and EXAM, and rejects any other
+  ● requisições › requires a non-blank questionId and a single uppercase letter to select
+  ● requisições › requires a non-blank questionId to confirm
+  ● feedback e resultado › accepts a feedback and requires a non-blank explanation and at least one correct letter
+  ● feedback e resultado › accepts the confirm response (progress + feedback)
+  ● feedback e resultado › accepts an exam result with pass/fail and the review
+  ● feedback e resultado › accepts a timeout and rejects an unknown finishedBy and a percent above 100
+Test Suites: 1 failed, 1 total
+Tests:       16 failed, 2 passed, 18 total
+```
+
+```
+$ npx nx test shared-contracts --skip-nx-cache --output-style=static -- exam-attempt-api   # GREEN
+Test Suites: 1 passed, 1 total
+Tests:       18 passed, 18 total
+```
+
