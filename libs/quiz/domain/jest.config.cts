@@ -12,6 +12,7 @@ module.exports = {
     '!src/**/*.spec.*',
     '!src/**/*.integration.spec.*',
     '!src/**/index.ts',
+    '!src/testing/**',
     '!src/**/*.module.ts',
     '!src/**/main.ts',
     '!src/**/dto/**',
