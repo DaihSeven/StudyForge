@@ -235,3 +235,38 @@ Test Suites: 1 passed, 1 total
 Tests:       18 passed, 18 total
 ```
 
+## Ciclo 7 — use cases (`quiz/application`): início, leitura, resposta, confirmação, finalização e resultado
+
+Testados com fakes dos ports (sem banco, sem Nest): relógio, aluno da requisição, gerador de id, fonte do exame e repositório em memória.
+
+```
+$ npx nx test quiz-application --skip-nx-cache --output-style=static -- exam-attempt.use-cases   # RED
+  ● StartExamAttemptUseCase › starts a study attempt and returns a view that passes ExamAttemptViewSchema
+  ● StartExamAttemptUseCase › starts an exam attempt with the deadline = now + the duration
+  ● StartExamAttemptUseCase › NEVER puts isCorrect or an explanation in the view
+  ● StartExamAttemptUseCase › uses an unpredictable-id port (the id comes from the generator) and the student of the request as the owner
+  ● StartExamAttemptUseCase › keeps two attempts apart
+  ● GetExamAttemptUseCase › returns the view of an existing attempt, with the answers marked so far
+  ● GetExamAttemptUseCase › answers "not found" for an unknown id and for a malformed (blank) id
+  ● GetExamAttemptUseCase › answers "not found" (same error) when the attempt belongs to another student
+  ● GetExamAttemptUseCase › settles an expired exam when it is read: the view already comes FINISHED and is saved
+  ● SelectAnswerUseCase › marks a letter and returns the progress
+  ● SelectAnswerUseCase › passes domain errors through: out-of-turn in study, unknown letter
+  ● SelectAnswerUseCase › refuses after the deadline and the attempt is finished by TIMEOUT with the answers given before
+  ● ConfirmAnswerUseCase — feedback do estudo › confirms and returns the feedback with the correct letters and the explanation, valid for the contract
+  ● ConfirmAnswerUseCase — feedback do estudo › refuses to confirm without the exact number of letters, and in exam mode
+  ● ConfirmAnswerUseCase — feedback do estudo › does not reveal the explanation of a question before it is confirmed (not in the progress either)
+  ● FinishExamAttemptUseCase e GetExamAttemptResultUseCase › finishes an exam and returns pass/fail and every explanation, valid for the contract
+  ● FinishExamAttemptUseCase e GetExamAttemptResultUseCase › a study attempt can only finish after every question is confirmed; its result has no pass/fail nor review
+  ● FinishExamAttemptUseCase e GetExamAttemptResultUseCase › the result is not available before the attempt is finished
+  ● FinishExamAttemptUseCase e GetExamAttemptResultUseCase › a finished attempt cannot be finished again nor changed (the result stays the same)
+Test Suites: 1 failed, 1 total
+Tests:       19 failed, 19 total
+```
+
+```
+$ npx nx test quiz-application --skip-nx-cache --output-style=static -- exam-attempt.use-cases   # GREEN
+Test Suites: 1 passed, 1 total
+Tests:       19 passed, 19 total
+```
+
