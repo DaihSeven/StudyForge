@@ -1,4 +1,5 @@
-import fixtureJson from '../src/lib/fixtures/simulado-ficticio.json';
+import type { ExamQuestion } from '@studyforge/shared/contracts';
+import { simuladoFixture } from '../src/lib/simulado-fixture';
 import {
   initialSession,
   isQuestionLocked,
@@ -8,19 +9,18 @@ import {
   type SessionConfig,
   type SessionState,
 } from '../src/lib/simulado-session';
-import type { SimuladoFixture, SimuladoQuestion } from '../src/lib/simulado-types';
 
-const fixture = fixtureJson as SimuladoFixture;
-const config: SessionConfig = { questions: fixture.questions, durationMinutes: fixture.durationMinutes };
+const fixture = simuladoFixture;
+const config: SessionConfig = { questions: fixture.questions, durationMinutes: fixture.profile.durationMinutes };
 const LAST = fixture.questions.length - 1;
 
-const single = fixture.questions.find((q) => q.selectCount === 1) as SimuladoQuestion;
-const multiple = fixture.questions.find((q) => q.selectCount === 2) as SimuladoQuestion;
-const correctLetters = (q: SimuladoQuestion) => q.alternatives.filter((a) => a.isCorrect).map((a) => a.letter);
-const wrongLetters = (q: SimuladoQuestion) => q.alternatives.filter((a) => !a.isCorrect).map((a) => a.letter);
+const single = fixture.questions.find((q) => q.type.correct === 1) as ExamQuestion;
+const multiple = fixture.questions.find((q) => q.type.correct === 2) as ExamQuestion;
+const correctLetters = (q: ExamQuestion) => q.alternatives.filter((a) => a.isCorrect).map((a) => a.letter);
+const wrongLetters = (q: ExamQuestion) => q.alternatives.filter((a) => !a.isCorrect).map((a) => a.letter);
 
 const run = (state: SessionState, ...actions: SessionAction[]) => actions.reduce((acc, action) => sessionReducer(acc, action, config), state);
-const select = (q: SimuladoQuestion, letter: string): SessionAction => ({ type: 'select', questionId: q.id, letter });
+const select = (q: ExamQuestion, letter: string): SessionAction => ({ type: 'select', questionId: q.id, letter });
 const startStudy = () => run(initialSession, { type: 'start', mode: 'STUDY' });
 const startExam = () => run(initialSession, { type: 'start', mode: 'EXAM' });
 /** Estudo posicionado na questão `index`, com todas as anteriores confirmadas. */
@@ -43,7 +43,7 @@ describe('sessão — início', () => {
   });
 
   it('starts the exam mode with the profile time in seconds', () => {
-    expect(startExam()).toMatchObject({ phase: 'ANSWERING', mode: 'EXAM', currentIndex: 0, secondsLeft: fixture.durationMinutes * 60 });
+    expect(startExam()).toMatchObject({ phase: 'ANSWERING', mode: 'EXAM', currentIndex: 0, secondsLeft: fixture.profile.durationMinutes * 60 });
   });
 
   it('ignores a second start while answering', () => {
@@ -66,7 +66,7 @@ describe('sessão — marcar alternativas', () => {
     expect(run(marked, select(multiple, a)).answers[multiple.id]).toEqual([b]);
   });
 
-  it('does not let the student mark more than selectCount: the third letter is ignored until one is unmarked', () => {
+  it('does not let the student mark more than type.correct: the third letter is ignored until one is unmarked', () => {
     const [a, b, c, d] = multiple.alternatives.map((alt) => alt.letter);
     const full = run(startExam(), select(multiple, a), select(multiple, b));
     expect(run(full, select(multiple, c))).toBe(full);
@@ -151,7 +151,7 @@ describe('sessão — modo estudo', () => {
 });
 
 /** Estudo posicionado na questão `question`, as anteriores confirmadas. */
-function studyAtIndexOf(question: SimuladoQuestion): SessionState {
+function studyAtIndexOf(question: ExamQuestion): SessionState {
   return studyAt(fixture.questions.indexOf(question));
 }
 
@@ -186,7 +186,7 @@ describe('sessão — modo prova', () => {
   });
 
   it('counts down the time, one second per tick', () => {
-    expect(run(startExam(), { type: 'tick' }, { type: 'tick' }).secondsLeft).toBe(fixture.durationMinutes * 60 - 2);
+    expect(run(startExam(), { type: 'tick' }, { type: 'tick' }).secondsLeft).toBe(fixture.profile.durationMinutes * 60 - 2);
   });
 
   it('finishes by the user keeping the blank questions blank', () => {

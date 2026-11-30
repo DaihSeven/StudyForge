@@ -3,20 +3,20 @@
  * É regra de negócio fora de `domain`, aprovada como exceção à regra 1 do CLAUDE.md. Função pura,
  * sem React: sai na Fatia 3, movida como está para `quiz/domain`.
  */
-import type { SimuladoAnswers, SimuladoMode, SimuladoQuestion } from './simulado-types';
+import type { ExamAnswers, ExamMode, ExamQuestion } from '@studyforge/shared/contracts';
 
 export type SessionPhase = 'MODE' | 'ANSWERING' | 'RESULT';
 
 export interface SessionConfig {
-  readonly questions: readonly SimuladoQuestion[];
+  readonly questions: readonly ExamQuestion[];
   readonly durationMinutes: number;
 }
 
 export interface SessionState {
   readonly phase: SessionPhase;
-  readonly mode: SimuladoMode | null;
+  readonly mode: ExamMode | null;
   readonly currentIndex: number;
-  readonly answers: SimuladoAnswers;
+  readonly answers: ExamAnswers;
   /** Estudo: ids das questões já respondidas, com feedback dado e resposta travada. */
   readonly confirmed: readonly string[];
   /** Só na prova. */
@@ -25,7 +25,7 @@ export interface SessionState {
 }
 
 export type SessionAction =
-  | { readonly type: 'start'; readonly mode: SimuladoMode }
+  | { readonly type: 'start'; readonly mode: ExamMode }
   | { readonly type: 'select'; readonly questionId: string; readonly letter: string }
   | { readonly type: 'confirm'; readonly questionId: string }
   | { readonly type: 'next' }
@@ -86,15 +86,15 @@ export function sessionReducer(state: SessionState, action: SessionAction, confi
         return state;
       }
       const marked = state.answers[question.id] ?? [];
-      let next: readonly string[];
-      if (question.selectCount === 1) {
+      let next: string[];
+      if (question.type.correct === 1) {
         if (marked.length === 1 && marked[0] === action.letter) {
           return state;
         }
         next = [action.letter];
       } else if (marked.includes(action.letter)) {
         next = marked.filter((letter) => letter !== action.letter);
-      } else if (marked.length >= question.selectCount) {
+      } else if (marked.length >= question.type.correct) {
         return state;
       } else {
         next = [...marked, action.letter];
@@ -106,7 +106,7 @@ export function sessionReducer(state: SessionState, action: SessionAction, confi
       if (!isStudy || !question || question.id !== current.id || isQuestionLocked(state, question.id)) {
         return state;
       }
-      if ((state.answers[question.id]?.length ?? 0) !== question.selectCount) {
+      if ((state.answers[question.id]?.length ?? 0) !== question.type.correct) {
         return state;
       }
       return { ...state, confirmed: [...state.confirmed, question.id] };

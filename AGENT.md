@@ -9,15 +9,31 @@ As regras de produto estão em `docs/REGRAS_DO_PRODUTO.md`, que tem precedência
 em conflitos de produto e **não pode ser alterado por nenhuma sessão sem
 aprovação explícita da autora**. Este arquivo não repete essas regras.
 
-**Lógica de simulado temporária (Fatia 1).** Em `apps/web/src/lib` existem três
+**Lógica de simulado temporária (Fatias 1 e 2).** Em `apps/web/src/lib` existem dois
 arquivos de regra de negócio marcados como `TEMPORÁRIO`, com testes, como exceção
 autorizada à regra 1 do `CLAUDE.md`: `simulado-scoring.ts` (pontuação tudo ou nada,
-resultado por domínio e aprovação com inteiros), `simulado-session.ts` (regras dos
-modos estudo e prova, como reducer puro) e `simulado-types.ts` (tipos locais). Os
-dois primeiros são funções puras, **sem React**, para serem movidos como estão para
-`quiz/domain`. Os três **saem na Fatia 3**; os tipos viram contratos Zod na Fatia 2.
-O fixture `src/lib/fixtures/simulado-ficticio.json` é **FICTÍCIO** (certificação,
-domínios, pesos, tempo e nota de corte inventados) e some quando houver o banco real.
+resultado por domínio e aprovação com inteiros) e `simulado-session.ts` (regras dos
+modos estudo e prova, como reducer puro). São funções puras, **sem React**, para serem
+movidas como estão para `quiz/domain`. Os dois **saem na Fatia 3**. Os tipos locais
+(`simulado-types.ts`) foram **removidos na Fatia 2**: o web usa os tipos inferidos dos
+contratos Zod de `shared/contracts` (`ExamProfile`, `ExamQuestion`, `ExamAnswers`,
+`ExamMode`, `ExamResult`), que validam só estrutura. O fixture
+`src/lib/fixtures/simulado-ficticio.json` é **FICTÍCIO** (certificação, domínios, pesos,
+tempo e nota de corte inventados), é validado por esses contratos ao carregar e some
+quando houver o banco real. As regras de domínio sobre o fixture (pesos somam 100,
+cotas, tipo da questão no perfil, nº de corretas igual ao do tipo, letras em ordem,
+tamanho em `examSizes`) continuam como **testes** em `apps/web/specs/simulado-ficticio.spec.ts`
+e vão para `quiz/domain` na Fatia 3.
+
+**Pendências do simulado (decisões da autora, não implementadas).**
+- **Fatia 3 — escala do tempo da prova:** o tempo do modo prova é proporcional ao tamanho
+  do simulado, arredondado para cima: `ceil(tempo do perfil × tamanho do simulado ÷ total
+  de questões da prova real)`. Hoje o fixture tem total 25 e tamanho 25, então o tempo é o
+  do perfil (30 min) sem escala; a fórmula não existe no código.
+- **Fatia 4 ou 5 — versão do guia na questão:** a questão **não carrega a versão do guia**
+  (`ExamQuestion` só tem `certificationCode` e `domainId`). Quando os domínios mudarem
+  entre versões do guia, as questões do banco vão exigir um **mapeamento** de domínio por
+  versão. Isso precisa ser decidido antes de o banco geral existir.
 
 `AGENT.md` complementa o `CLAUDE.md`. Em caso de conflito, as decisões
 específicas registradas no `CLAUDE.md` e no `README.md` prevalecem.
@@ -34,7 +50,7 @@ restante de application/infra do `identity` ainda por fazer). Existe hoje:
 - `apps/web` (Next.js 16, App Router, `--webpack`): tela do mentor `/rascunhos/novo` e tela do simulado `/simulado` (a raiz `/` redireciona para `/simulado`) (Fatia 1: fixture fictício de 25 questões, modos estudo e prova, sem API nem persistência); só consome `shared/contracts` e fala com a API pelo proxy (`rewrites`) do Next
 - **shared (kernel)**:
   - `libs/shared/domain`: EntityId, OrganizationId, Result, DomainError, Alternative, QuestionType, regras por tipo
-  - `libs/shared/contracts`: Zod schemas (CreateDraftQuestionCommandSchema)
+  - `libs/shared/contracts`: Zod schemas (CreateDraftQuestionCommandSchema; geração por IA; simulado: `ExamProfileSchema`, `ExamQuestionSchema`, `ExamAnswersSchema`, `ExamModeSchema`, `ExamResultSchema`, só estrutura)
   - `libs/shared/prisma`: PrismaService centralizado (Prisma 7.10 + pg adapter)
 - **import context** (Marcos 2.2–2.5):
   - `libs/import/domain`: DraftQuestion, Alternative, regras de validação
@@ -47,7 +63,7 @@ restante de application/infra do `identity` ainda por fazer). Existe hoje:
 - Prisma 7.10 com schema: models User, DraftQuestion (com alternativas compostas) e Alternative
 - Migrações criadas: 20261001231755_init, 20261109190000_create_users
 - ESLint: regras scope (shared, import, identity, api, web) e type (domain, application, infra, contracts)
-- 458 testes unitários, todos sem banco (shared-domain 26, shared-contracts 24, shared-prisma 5, import-domain 44, identity-domain 23, import-application 34, identity-infra 6, import-infra 112, api 26, web 158), medidos em 2026-11-25, exceto o `web`, medido em 2026-11-30 na branch da Fatia 1; `identity-infra` com 90,47% de statements e 83,33% de branches, `web` com 98,48% e 96,04% (medição de 2026-11-30)
+- 609 testes unitários, todos sem banco (shared-domain 26, shared-contracts 165, shared-prisma 5, import-domain 44, identity-domain 23, import-application 34, identity-infra 6, import-infra 112, api 26, web 168), medidos em 2026-11-25, exceto `shared-contracts` e `web`, medidos em 2026-11-30 na branch da Fatia 2; `identity-infra` com 90,47% de statements e 83,33% de branches, `web` com 98,5% e 96,04% e `shared-contracts` com 100% e 92,3% (medições de 2026-11-30)
 - CI (GitHub Actions) com o job **Integration (Postgres)**: service container `postgres:16` com credenciais descartáveis, `prisma migrate deploy` e `nx run-many -t test-integration`. O job não é obrigatório no ruleset `proteger-main`. O alvo `test-integration` tem padrões em `targetDefaults` do `nx.json` e hoje existe em `shared-prisma` (fumaça `SELECT 1`) e `import-infra`
 - lint, test, build funcionando para todos os projetos
 - skill `bounded-context-scaffolder` criada (gera novo bounded context com estrutura + proteções)
