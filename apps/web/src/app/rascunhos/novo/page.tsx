@@ -10,7 +10,7 @@ export const metadata = { title: 'Novos rascunhos — StudyForge' };
 export default function NewDraftsPage() {
   return (
     <>
-      <AppHeader />
+      <AppHeader current="rascunhos" />
       <main>
         <GenerateDraftsScreen
           organizationId={process.env.NEXT_PUBLIC_DEMO_ORGANIZATION_ID || null}
