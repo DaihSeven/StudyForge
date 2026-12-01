@@ -80,6 +80,7 @@ export function createFakeExamApi(options: { durationMinutes?: number; passingSc
       total: QUESTIONS.length,
       percent: Math.round((correct * 100) / QUESTIONS.length),
       passed: exam ? correct * 100 >= cut * QUESTIONS.length : null,
+      passingScorePercent: exam ? cut : null,
       byDomain: ['D1', 'D2'].map((id) => {
         const inDomain = rows.filter((r) => r.q.domainId === id);
         const hits = inDomain.filter((r) => r.right).length;

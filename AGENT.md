@@ -47,8 +47,6 @@ publicamente antes do Marco 3.2.**
   `guideVersion` do perfil em que foi feita.
 - **Persistência das tentativas:** o repositório é em memória. Persistir (Prisma) fica para fatia própria, com o
   snapshot das questões que o agregado já guarda.
-- **Nota de corte na tela de resultado:** o contrato do resultado traz `passed`, não o percentual da nota de corte; a tela
-  não mostra mais "Nota de corte: N%".
 
 `AGENT.md` complementa o `CLAUDE.md`. Em caso de conflito, as decisões
 específicas registradas no `CLAUDE.md` e no `README.md` prevalecem.

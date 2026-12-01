@@ -118,7 +118,7 @@ describe('ExamAttemptController (HTTP)', () => {
     const finished = await call('POST', `/${id}/finish`);
     expect(finished.status).toBe(200);
     expect(ExamAttemptResultSchema.safeParse(finished.body).success).toBe(true);
-    expect(finished.body).toMatchObject({ mode: 'EXAM', finishedBy: 'USER', correct: 0, total: 25, passed: false });
+    expect(finished.body).toMatchObject({ mode: 'EXAM', finishedBy: 'USER', correct: 0, total: 25, passed: false, passingScorePercent: 70 });
     expect(finished.body.review).toHaveLength(25);
     expect((await call('GET', `/${id}/result`)).body).toEqual(finished.body);
     const again = await call('POST', `/${id}/finish`);

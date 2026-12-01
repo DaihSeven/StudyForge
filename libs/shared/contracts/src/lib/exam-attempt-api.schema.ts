@@ -70,8 +70,8 @@ export const ConfirmAnswerResponseSchema = z.object({
 export const ReviewItemSchema = QuestionFeedbackSchema.extend({ selectedLetters: z.array(letter) });
 
 /**
- * Resultado da tentativa finalizada. No estudo, `passed` e `review` são nulos (o feedback veio a cada resposta);
- * na prova, trazem a aprovação e todas as explicações (REGRAS_DO_PRODUTO, seção 9).
+ * Resultado da tentativa finalizada. No estudo, `passed`, `passingScorePercent` e `review` são nulos (o feedback veio a cada resposta);
+ * na prova, trazem a aprovação, a nota de corte e todas as explicações (REGRAS_DO_PRODUTO, seção 9).
  */
 export const ExamAttemptResultSchema = z.object({
   mode: ExamModeSchema,
@@ -80,6 +80,8 @@ export const ExamAttemptResultSchema = z.object({
   total: z.number().int().min(0),
   percent: z.number().int().min(0).max(100),
   passed: z.boolean().nullable(),
+  /** Nota de corte da prova, em percentual, mostrada junto com o veredito. Nula no estudo. A faixa 1..100 é regra de domínio. */
+  passingScorePercent: z.number().int().min(0).max(100).nullable(),
   byDomain: z.array(ExamDomainResultSchema),
   review: z.array(ReviewItemSchema).nullable(),
 });

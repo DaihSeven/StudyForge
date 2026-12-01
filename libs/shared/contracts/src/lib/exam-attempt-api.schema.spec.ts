@@ -39,6 +39,7 @@ const result = {
   total: 25,
   percent: 72,
   passed: true,
+  passingScorePercent: 70,
   byDomain: [{ domainId: 'D1', name: 'D1', correct: 9, total: 10, percent: 90 }],
   review: [{ ...feedback, selectedLetters: ['A'] }],
 };
@@ -125,8 +126,17 @@ describe('feedback e resultado', () => {
   it('accepts an exam result with pass/fail and the review', () => {
     expect(ExamAttemptResultSchema.parse(result)).toEqual(result);
   });
-  it('accepts a study result with passed and review null', () => {
-    expect(ok(ExamAttemptResultSchema, { ...result, mode: 'STUDY', passed: null, review: null })).toBe(true);
+  it('accepts a study result with passed, passingScorePercent and review null', () => {
+    expect(ok(ExamAttemptResultSchema, { ...result, mode: 'STUDY', passed: null, passingScorePercent: null, review: null })).toBe(true);
+  });
+  it('requires passingScorePercent (it may be null, but not missing) and keeps it as an integer percent from 0 to 100', () => {
+    const missing: Record<string, unknown> = { ...result };
+    delete missing['passingScorePercent'];
+    expect(ok(ExamAttemptResultSchema, missing)).toBe(false);
+    expect(ok(ExamAttemptResultSchema, { ...result, passingScorePercent: 101 })).toBe(false);
+    expect(ok(ExamAttemptResultSchema, { ...result, passingScorePercent: 69.5 })).toBe(false);
+    expect(ok(ExamAttemptResultSchema, { ...result, passingScorePercent: '70' })).toBe(false);
+    expect((ExamAttemptResultSchema.parse(result) as Record<string, unknown>)['passingScorePercent']).toBe(70);
   });
   it('accepts a timeout and rejects an unknown finishedBy and a percent above 100', () => {
     expect(ok(ExamAttemptResultSchema, { ...result, finishedBy: 'TIMEOUT' })).toBe(true);
