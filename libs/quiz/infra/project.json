@@ -23,6 +23,13 @@
         ]
       }
     },
+    "test-integration": {
+      "executor": "@nx/jest:jest",
+      "options": {
+        "jestConfig": "libs/quiz/infra/jest.integration.config.cts",
+        "runInBand": true
+      }
+    },
     "typecheck": {
       "executor": "nx:run-commands",
       "cache": true,

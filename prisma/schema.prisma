@@ -55,3 +55,36 @@ model User {
 
   @@map("users")
 }
+
+// Banco geral de questões (REGRAS_DO_PRODUTO, seção 8). Recurso da plataforma: NÃO tem organizationId.
+// Só guarda questão aprovada pelo admin (approvedAt sempre preenchido) e só o admin grava (CLI de carga, Fatia 5).
+// guideVersion = versão do guia contra a qual a questão foi validada; o sorteio só usa a versão atual do perfil.
+// O formato vem do perfil da prova (alternativesCount/correctCount), não do enum QuestionType. Sem FK para guias (são arquivos).
+model QuestionBankQuestion {
+  id                String                    @id
+  certificationCode String
+  domainId          String
+  guideVersion      String
+  alternativesCount Int
+  correctCount      Int
+  statement         String
+  explanation       String
+  approvedAt        DateTime
+  createdAt         DateTime                  @default(now())
+  updatedAt         DateTime                  @updatedAt
+  alternatives      QuestionBankAlternative[]
+
+  @@index([certificationCode, domainId, guideVersion])
+  @@map("question_bank_questions")
+}
+
+model QuestionBankAlternative {
+  questionId String
+  letter     String
+  text       String
+  isCorrect  Boolean
+  question   QuestionBankQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@id([questionId, letter])
+  @@map("question_bank_alternatives")
+}

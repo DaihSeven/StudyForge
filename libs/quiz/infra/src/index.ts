@@ -7,3 +7,8 @@ export * from './lib/runtime/uuid-attempt-id-generator.adapter';
 export * from './lib/guide/markdown-guide.parser';
 export * from './lib/guide/file-system-guide.source';
 export * from './lib/guide/certification-infra.module';
+export * from './lib/question-bank/prisma-question-bank';
+export * from './lib/question-bank/in-memory-question-bank';
+export * from './lib/question-bank/attempt-history-seen-questions';
+export * from './lib/question-bank/question-bank-infra.module';
+export * from './lib/runtime/crypto-random-source.adapter';
