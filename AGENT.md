@@ -203,6 +203,8 @@ inventar comandos hipotéticos.
 - Não introduzir dependências novas (bibliotecas, serviços externos, provedores
   de IA) sem que isso esteja explicitamente decidido no `README.md` ou aprovado
   na conversa com o responsável do projeto.
+- Logs de red-green-refactor ficam em `docs/logs/` (`LOG-RED-GREEN-REFACTOR-N.md`,
+  N = próximo número livre). Novos logs nascem lá, nunca na raiz do repositório.
 
 ## 5. Checklist antes de propor código
 

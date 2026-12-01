@@ -37,9 +37,10 @@ prisma.config.ts          na raiz do repositório
 docs/
   adrs/                   ADR-003 a ADR-010
   specs/                  S5 e Marco 3.1
+  logs/                   LOG-RED-GREEN-REFACTOR-N.md (um por ciclo)
   tasks/, rpi/, evidencias/
 .github/workflows/ci.yml
-README.md  CLAUDE.md  AGENT.md  LOG-RED-GREEN-REFACTOR-{1..9}.md
+README.md  CLAUDE.md  AGENT.md
 ```
 
 Projetos Nx (11): `api`, `web`, `shared-domain`, `shared-contracts`, `shared-prisma`, `import-domain`, `import-application`, `import-infra`, `identity-domain`, `identity-application`, `identity-infra`.
@@ -156,7 +157,7 @@ Observações:
 
 - `identity-application` não tem testes (só um port e um erro), por isso a cobertura aparece como `Unknown%`.
 - Abaixo de 100% em statements: `identity-infra` (90,47%), `shared-domain` (93,22%), `web` (96,66%), `import-application` (98,09%) e `import-infra` (98,32%); todos acima do limite de 80%.
-- A garantia "nada é gravado" do cenário 3 da S5 (email duplicado) depende do PostgreSQL e não é provada por teste sem banco (ver `LOG-RED-GREEN-REFACTOR-3.md`).
+- A garantia "nada é gravado" do cenário 3 da S5 (email duplicado) depende do PostgreSQL e não é provada por teste sem banco (ver `docs/logs/LOG-RED-GREEN-REFACTOR-3.md`).
 
 ## 7. CI e proteção da `main`
 
@@ -224,7 +225,7 @@ Estado: o run do PR #11 terminou com os 7 checks em sucesso. O `npm audit` de pr
 
 - `marco-3-1-tarefas.md`: 18 tarefas ordenadas (T0 a T17), cada uma com objetivo, cenários C01–C29, arquivos esperados e critério de pronto. Marca as que precisam de banco (T16 e T17, só no CI). Substitui o checklist antigo `s6-identity-implementation-tasks.md`, que agora traz a marca "Substituído" no topo.
 
-Outros documentos: `LOG-RED-GREEN-REFACTOR-1` a `9` (`.md`), `TESTE-QUE-NAO-PROVA-NADA.md`, `docs/arquivo/` (documentos do curso, arquivados e sem validade), `docs/rpi/`, `docs/evidencias/`.
+Outros documentos: `docs/logs/LOG-RED-GREEN-REFACTOR-1` a `14` (`.md`), `docs/logs/TESTE-QUE-NAO-PROVA-NADA.md`, `docs/arquivo/` (documentos do curso, arquivados e sem validade), `docs/rpi/`, `docs/evidencias/`.
 
 ## 10. Decisões em aberto mais relevantes
 

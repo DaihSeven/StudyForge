@@ -138,6 +138,9 @@ O projeto é dividido em etapas incrementais definidas pelo usuário. Claude dev
    não são silenciosas neste projeto.
 4. Preferir o menor artefato funcional que valide a arquitetura de ponta a ponta,
    em vez de entregas grandes e acopladas.
+5. Logs de red-green-refactor (`LOG-RED-GREEN-REFACTOR-N.md`) e documentos
+   históricos semelhantes ficam em `docs/logs/`. Novos logs nascem lá, nunca na
+   raiz do repositório.
 
 ## 6. Referências
 
