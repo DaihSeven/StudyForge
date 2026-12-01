@@ -14,6 +14,8 @@ module.exports = {
       target: 'node',
       compiler: 'tsc',
       main: './src/main.ts',
+      // CLI de carga do banco geral (admin): dist/apps/api/load-bank.js
+      additionalEntryPoints: [{ entryName: 'load-bank', entryPath: './src/load-bank.ts' }],
       tsConfig: './tsconfig.app.json',
       assets: [
         "./src/assets",

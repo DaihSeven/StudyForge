@@ -45,3 +45,6 @@ out
 
 # Gerado pelo Next 16 ao rodar `next dev`
 apps/web/AGENTS.md
+
+# Questões reais do banco geral: o repositório é público, nada disso entra nele (ver docs/certificacoes/README.md)
+dados-privados/
