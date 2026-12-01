@@ -169,7 +169,7 @@ describe('ExamAttempt — modo estudo', () => {
     expect(errorCode(attempt.finish(T0))).toBe('STUDY_INCOMPLETE');
     const full = studyThrough(start('STUDY'), 25);
     const outcome = full.finish(T0 + 5).getOrThrow().outcome().getOrThrow();
-    expect(outcome).toMatchObject({ mode: 'STUDY', passed: null, passingScorePercent: null, review: null, finishedBy: 'USER' });
+    expect(outcome).toMatchObject({ mode: 'STUDY', passed: null, passingScorePercent: null, officialPassingScore: null, certificationProvider: null, review: null, finishedBy: 'USER' });
     expect(outcome.score).toMatchObject({ correct: 25, total: 25, percent: 100 });
     expect(outcome.score.byDomain).toHaveLength(4);
   });
@@ -208,6 +208,17 @@ describe('ExamAttempt — modo prova', () => {
   it('shows the passing score of the profile together with the verdict, also when the exam ends by TIMEOUT', () => {
     const timedOut = start('EXAM').settle(T0 + 30 * MIN).outcome().getOrThrow();
     expect(timedOut).toMatchObject({ passed: false, passingScorePercent: 70, finishedBy: 'TIMEOUT' });
+  });
+
+  it('shows the official passing score and the provider of the guide next to the passing score, in the exam mode', () => {
+    const withGuide = ExamProfile.create(profileProps({ officialPassingScore: '700 de 1.000', certification: { provider: 'Nuvem Fictícia', name: 'N', code: 'FIC-01' } })).getOrThrow();
+    const outcome = start('EXAM', general, questions, withGuide).finish(T0).getOrThrow().outcome().getOrThrow();
+    expect(outcome).toMatchObject({ passingScorePercent: 70, officialPassingScore: '700 de 1.000', certificationProvider: 'Nuvem Fictícia' });
+  });
+
+  it('has no official passing score when the guide did not give one, but still names the provider', () => {
+    const outcome = start('EXAM').finish(T0).getOrThrow().outcome().getOrThrow();
+    expect(outcome).toMatchObject({ officialPassingScore: null, certificationProvider: 'Exemplo' });
   });
 
   it('shows the passing score of the profile in use (not a fixed number)', () => {

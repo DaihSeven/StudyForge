@@ -106,6 +106,20 @@ describe('ExamProfile', () => {
     rejects({ guideVersion: '  ' }, 'EMPTY_TEXT');
   });
 
+  describe('pontuação oficial de aprovação (texto livre, opcional)', () => {
+    it('keeps the official passing score text next to the passing score percent', () => {
+      const profile = ExamProfile.create(profileProps({ officialPassingScore: '700 de 1.000' })).getOrThrow();
+      expect(profile.props.officialPassingScore).toBe('700 de 1.000');
+      expect(profile.props.passingScorePercent).toBe(70);
+    });
+    it('is optional: a profile without it is valid', () => {
+      expect(ExamProfile.create(profileProps()).getOrThrow().props.officialPassingScore).toBeUndefined();
+    });
+    it.each([[''], ['   ']])('rejects a blank official passing score (%j)', (officialPassingScore) => {
+      rejects({ officialPassingScore }, 'EMPTY_TEXT');
+    });
+  });
+
   it('does not throw on invalid input: it returns an Err', () => {
     expect(() => ExamProfile.create(profileProps({ domains: [] }))).not.toThrow();
   });

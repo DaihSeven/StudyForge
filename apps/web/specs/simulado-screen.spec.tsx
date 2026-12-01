@@ -290,6 +290,40 @@ describe('SimuladoScreen — modo prova', () => {
 });
 
 describe('SimuladoScreen — resultado', () => {
+  it('shows the official passing score of the guide and the provider next to the passing score in percent (everything from the server)', async () => {
+    api = createFakeExamApi({ durationMinutes: 10, passingScorePercent: 70, officialPassingScore: '700 de 1.000', provider: 'Nuvem Fictícia' });
+    await start('Modo prova');
+    await press('Finalizar simulado');
+    await press('Confirmar envio');
+    expect(await screen.findByText('Não aprovado')).toBeTruthy();
+    expect(screen.getByText('Nota de corte: 70% (baseada na pontuação oficial de Nuvem Fictícia: 700 de 1.000).')).toBeTruthy();
+  });
+
+  it('takes the provider name from the server, nothing fixed in the screen (another provider, another text)', async () => {
+    api = createFakeExamApi({ durationMinutes: 10, passingScorePercent: 65, officialPassingScore: '650 de 1.000', provider: 'Outra Marca' });
+    await start('Modo prova');
+    await press('Finalizar simulado');
+    await press('Confirmar envio');
+    expect(await screen.findByText('Nota de corte: 65% (baseada na pontuação oficial de Outra Marca: 650 de 1.000).')).toBeTruthy();
+  });
+
+  it('shows only the percentage when the guide has no official passing score', async () => {
+    await start('Modo prova');
+    await press('Finalizar simulado');
+    await press('Confirmar envio');
+    expect(await screen.findByText('Nota de corte: 50%.')).toBeTruthy();
+    expect(screen.queryByText(/pontuação oficial/)).toBeNull();
+  });
+
+  it('shows no passing score at all in study mode, even when the guide has an official score', async () => {
+    api = createFakeExamApi({ durationMinutes: 10, officialPassingScore: '700 de 1.000' });
+    await start('Modo estudo');
+    await studyThrough(4);
+    expect(await screen.findByRole('heading', { level: 2, name: 'Resultado' })).toBeTruthy();
+    expect(screen.queryByText(/Nota de corte/)).toBeNull();
+    expect(screen.queryByText(/pontuação oficial/)).toBeNull();
+  });
+
   it('shows the passing score that the SERVER sent, not a fixed one (85% here), next to the verdict', async () => {
     api = createFakeExamApi({ durationMinutes: 10, passingScorePercent: 85 });
     await start('Modo prova');

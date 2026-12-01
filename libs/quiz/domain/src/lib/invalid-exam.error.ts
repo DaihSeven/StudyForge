@@ -49,7 +49,12 @@ export type InvalidExamCode =
   | 'WRONG_ANSWER_COUNT'
   | 'NOT_STUDY_MODE'
   | 'STUDY_INCOMPLETE'
-  | 'FEEDBACK_NOT_AVAILABLE';
+  | 'FEEDBACK_NOT_AVAILABLE'
+  // guias e roteador
+  | 'CERTIFICATION_NOT_FOUND'
+  | 'INVALID_CERTIFICATION_CODE'
+  | 'DUPLICATE_CERTIFICATION_CODE'
+  | 'FILENAME_CODE_MISMATCH';
 
 /** Erro de uma regra do núcleo de simulado. O `code` é o contrato estável; `details` ajuda quem mostra o erro (ex.: qual domínio falta). */
 export class InvalidExamError extends DomainError<InvalidExamCode> {

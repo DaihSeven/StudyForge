@@ -40,6 +40,8 @@ const result = {
   percent: 72,
   passed: true,
   passingScorePercent: 70,
+  officialPassingScore: '700 de 1.000',
+  certificationProvider: 'Exemplo',
   byDomain: [{ domainId: 'D1', name: 'D1', correct: 9, total: 10, percent: 90 }],
   review: [{ ...feedback, selectedLetters: ['A'] }],
 };
@@ -127,7 +129,17 @@ describe('feedback e resultado', () => {
     expect(ExamAttemptResultSchema.parse(result)).toEqual(result);
   });
   it('accepts a study result with passed, passingScorePercent and review null', () => {
-    expect(ok(ExamAttemptResultSchema, { ...result, mode: 'STUDY', passed: null, passingScorePercent: null, review: null })).toBe(true);
+    expect(ok(ExamAttemptResultSchema, { ...result, mode: 'STUDY', passed: null, passingScorePercent: null, officialPassingScore: null, certificationProvider: null, review: null })).toBe(true);
+  });
+  it('requires officialPassingScore and certificationProvider (free text or null, never missing nor blank)', () => {
+    for (const key of ['officialPassingScore', 'certificationProvider']) {
+      const missing: Record<string, unknown> = { ...result };
+      delete missing[key];
+      expect(ok(ExamAttemptResultSchema, missing)).toBe(false);
+      expect(ok(ExamAttemptResultSchema, { ...result, [key]: '  ' })).toBe(false);
+      expect(ok(ExamAttemptResultSchema, { ...result, [key]: null })).toBe(true);
+      expect((ExamAttemptResultSchema.parse(result) as Record<string, unknown>)[key]).toBe(key === 'officialPassingScore' ? '700 de 1.000' : 'Exemplo');
+    }
   });
   it('requires passingScorePercent (it may be null, but not missing) and keeps it as an integer percent from 0 to 100', () => {
     const missing: Record<string, unknown> = { ...result };

@@ -28,6 +28,16 @@ describe('ExamProfileSchema — estrutura', () => {
     expect(ExamProfileSchema.parse(validProfile)).toEqual(validProfile);
   });
 
+  it('keeps the optional official passing score (free text) when it is given', () => {
+    const withScore = { ...validProfile, officialPassingScore: '700 de 1.000' };
+    expect(ExamProfileSchema.parse(withScore)).toEqual(withScore);
+  });
+
+  it('rejects a blank or non-text official passing score', () => {
+    expect(ExamProfileSchema.safeParse({ ...validProfile, officialPassingScore: '  ' }).success).toBe(false);
+    expect(ExamProfileSchema.safeParse({ ...validProfile, officialPassingScore: 700 }).success).toBe(false);
+  });
+
   it.each(Object.keys(validProfile) as (keyof typeof validProfile)[])('rejects a profile without %s, pointing at the field', (key) => {
     const result = ExamProfileSchema.safeParse(without(validProfile, key));
     expect(result.success).toBe(false);

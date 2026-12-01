@@ -10,3 +10,7 @@ export * from './lib/use-cases/select-answer.use-case';
 export * from './lib/use-cases/confirm-answer.use-case';
 export * from './lib/use-cases/finish-exam-attempt.use-case';
 export * from './lib/use-cases/get-exam-attempt-result.use-case';
+export * from './lib/guide/guide-source.port';
+export * from './lib/guide/guide-load-failed.error';
+export * from './lib/guide/load-guides.use-case';
+export * from './lib/use-cases/certification.use-cases';

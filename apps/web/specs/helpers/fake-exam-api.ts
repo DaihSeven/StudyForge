@@ -35,7 +35,7 @@ export interface FakeExamApi {
   networkDownNext(): void;
 }
 
-export function createFakeExamApi(options: { durationMinutes?: number; passingScorePercent?: number } = {}): FakeExamApi {
+export function createFakeExamApi(options: { durationMinutes?: number; passingScorePercent?: number; officialPassingScore?: string; provider?: string } = {}): FakeExamApi {
   const durationMinutes = options.durationMinutes ?? 10;
   const cut = options.passingScorePercent ?? 50;
   let state: FakeState | null = null;
@@ -81,6 +81,8 @@ export function createFakeExamApi(options: { durationMinutes?: number; passingSc
       percent: Math.round((correct * 100) / QUESTIONS.length),
       passed: exam ? correct * 100 >= cut * QUESTIONS.length : null,
       passingScorePercent: exam ? cut : null,
+      officialPassingScore: exam ? (options.officialPassingScore ?? null) : null,
+      certificationProvider: exam ? (options.provider ?? 'Exemplo') : null,
       byDomain: ['D1', 'D2'].map((id) => {
         const inDomain = rows.filter((r) => r.q.domainId === id);
         const hits = inDomain.filter((r) => r.right).length;

@@ -7,3 +7,4 @@ export * from './lib/exam-duration';
 export * from './lib/exam-composition';
 export * from './lib/exam-scoring';
 export * from './lib/exam-attempt';
+export * from './lib/guide-router';

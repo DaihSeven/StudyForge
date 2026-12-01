@@ -21,6 +21,8 @@ export interface ExamProfileProps {
   /** Duração da prova real, em minutos. */
   readonly durationMinutes: number;
   readonly passingScorePercent: number;
+  /** Pontuação oficial de aprovação, em texto livre transcrito do guia (ex.: "700 de 1.000"). Opcional; mostrada ao lado da nota de corte em percentual. */
+  readonly officialPassingScore?: string;
 }
 
 const blank = (value: unknown): boolean => typeof value !== 'string' || value.trim() === '';
@@ -60,6 +62,9 @@ function validate(props: ExamProfileProps): InvalidExamError | null {
   const { certification, guideVersion } = props;
   if (blank(certification?.provider) || blank(certification?.name) || blank(certification?.code) || blank(guideVersion)) {
     return new InvalidExamError('EMPTY_TEXT', 'Certification provider, name, code and guide version cannot be blank.');
+  }
+  if (props.officialPassingScore !== undefined && blank(props.officialPassingScore)) {
+    return new InvalidExamError('EMPTY_TEXT', 'The official passing score, when given, cannot be blank.');
   }
   if (!Number.isInteger(props.totalQuestions) || props.totalQuestions < 1) {
     return new InvalidExamError('INVALID_TOTAL_QUESTIONS', 'Total of exam questions must be an integer >= 1.', { totalQuestions: props.totalQuestions });

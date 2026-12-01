@@ -23,6 +23,17 @@ O exame é o FICTÍCIO (certificação, domínios, pesos, tempo e nota de corte 
 `libs/quiz/infra/src/lib/exam-source/fictitious-exam.data.ts`, validado pelos contratos e pelo domínio ao carregar
 (falha alto se estiver inconsistente). Some quando o banco geral existir (Fatia 4).
 
+**Guias e perfis de prova (Fatia 4, `docs/REGRAS_DO_PRODUTO.md`, seção 5).** Cada prova tem um guia em Markdown em `docs/certificacoes/`, um arquivo por prova
+(`<provedor>-<codigo>.md` em minúsculas, ex.: `aws-clf-c02.md`), no formato do `_modelo.md` (tabelas com coluna **Origem** em todas as linhas: `guia oficial` ou
+`decisão da autora: <motivo>`). Peças: `parseGuideMarkdown` (`quiz/infra`, função pura, devolve todos os erros com arquivo e linha, sem biblioteca nova),
+`FileSystemGuideSource`, `LoadGuidesUseCase` (cada perfil passa por `ExamProfile.create`), `GuideRouter` (`quiz/domain`: um guia por código, código normalizado, nome do
+arquivo = provedor + código) e `GET /api/certifications` e `GET /api/certifications/:code` (só leitura). O build copia `docs/certificacoes/*.md` para
+`dist/apps/api/guias/` e a API lê de lá na subida (`GUIDES_DIR` troca a pasta); **guia inválido ou pasta ilegível impede a API de subir**, com a lista de problemas.
+Pasta sem guia real sobe com aviso. Só a versão atual do guia fica no arquivo. A nota de corte é um percentual (conversão da pontuação oficial: decisão da autora,
+registrada na Origem); o campo "Pontuação oficial de aprovação" (texto livre) e o provedor do guia aparecem ao lado dela no resultado da prova (`Nota de corte: 70%
+(baseada na pontuação oficial de AWS: 700 de 1.000).`), vindos do servidor. O simulado fictício de `/simulado` AINDA não usa os guias (a fonte dele troca na fatia do banco geral).
+Quem consome o perfil fora do quiz (importação, IA por domínio, Fatia 3b) o receberá pelo contrato `ExamProfile`, nunca importando `quiz`. Validar um guia: ver `docs/certificacoes/README.md`.
+
 **Escala do tempo da prova (implementada na Fatia 3).** Em minutos, `ceil(tempo do perfil × tamanho do simulado ÷
 total de questões da prova real)`, em aritmética inteira (`examDurationMinutes`, `quiz/domain`).
 
@@ -35,7 +46,7 @@ publicamente antes do Marco 3.2.**
 
 **Pendências do simulado (decisões da autora, não implementadas).**
 - **Fatia 3b — remover `QuestionType` e `QUESTION_TYPE_RULES` de `shared/domain` (4 alternativas com 1 correta e 5 com 2):
-  acontece DEPOIS da Fatia 4**, porque depende da fonte de perfil que a Fatia 4 cria. Até lá, o contexto `import`, os
+  acontece DEPOIS da Fatia 4**, porque depende da fonte de perfil que a Fatia 4 cria (entregue: o `GuideRouter` e `GET /api/certifications/:code`; a 3b já pode usá-la). Até lá, o contexto `import`, os
   contratos de geração por IA (`generated-draft-question`, `generation-events`, `generate-draft-questions`,
   `create-draft-question`, `question-type-choices`) e o Prisma (enum `QuestionType` e coluna `draft_questions.type`) **ficam
   como estão**. Impacto mapeado: `DraftQuestion` e a validação do import, o use case de geração, o prompt e a tool do Groq,
@@ -59,7 +70,7 @@ application e infra com o `UserRepository` (`findById`, `findByEmail`, `save`), 
 restante de application/infra do `identity` ainda por fazer). Existe hoje:
 
 - monorepo Nx 23 com 14 projetos
-- `apps/api` (NestJS 11): ZodValidationPipe, POST /api/draft-questions endpoint com validação Zod, e o módulo `exam-attempt` (`/api/exam-attempts`: iniciar, ler, responder, confirmar, finalizar e resultado)
+- `apps/api` (NestJS 11): ZodValidationPipe, POST /api/draft-questions endpoint com validação Zod, o módulo `exam-attempt` (`/api/exam-attempts`: iniciar, ler, responder, confirmar, finalizar e resultado) e o módulo `certifications` (`/api/certifications`: lista e perfil de cada guia)
 - `apps/web` (Next.js 16, App Router, `--webpack`): tela do mentor `/rascunhos/novo` e tela do simulado `/simulado` (a raiz `/` redireciona para `/simulado`), que consome a API `/api/exam-attempts` (exame fictício de 25 questões, modos estudo e prova, sem regra de negócio na tela); só consome `shared/contracts` e fala com a API pelo proxy (`rewrites`) do Next
 - **shared (kernel)**:
   - `libs/shared/domain`: EntityId, OrganizationId, Result, DomainError, Alternative, QuestionType, regras por tipo
@@ -80,7 +91,7 @@ restante de application/infra do `identity` ainda por fazer). Existe hoje:
 - Prisma 7.10 com schema: models User, DraftQuestion (com alternativas compostas) e Alternative
 - Migrações criadas: 20261001231755_init, 20261109190000_create_users
 - ESLint: regras scope (shared, import, identity, api, web) e type (domain, application, infra, contracts)
-- 752 testes unitários, todos sem banco (shared-domain 26, shared-contracts 184, shared-prisma 5, import-domain 44, identity-domain 23, import-application 34, identity-infra 6, import-infra 112, quiz-domain 140, quiz-application 19, quiz-infra 18, api 36, web 105), medidos em 2026-11-30 na branch da Fatia 3; cobertura (statements/branches) de `quiz-domain` 98,1%/95,56%, `quiz-application` 98,78%/91,17%, `quiz-infra` 100%/93,75%, `shared-contracts` 100%/92,3%, `api` 100%/95,83% e `web` 96,09%/92,36%; `identity-infra` segue com 90,47% de statements e 83,33% de branches (medição de 2026-11-30)
+- 905 testes unitários, todos sem banco (shared-domain 26, shared-contracts 195, shared-prisma 5, import-domain 44, identity-domain 23, import-application 34, identity-infra 6, import-infra 112, quiz-domain 168, quiz-application 39, quiz-infra 92, api 50, web 111), medidos em 2026-12-01 na branch da Fatia 4; cobertura da Fatia 3 (medida em 2026-11-30) (statements/branches) de `quiz-domain` 98,1%/95,56%, `quiz-application` 98,78%/91,17%, `quiz-infra` 100%/93,75%, `shared-contracts` 100%/92,3%, `api` 100%/95,83% e `web` 96,09%/92,36%; `identity-infra` segue com 90,47% de statements e 83,33% de branches (medição de 2026-11-30)
 - CI (GitHub Actions) com o job **Integration (Postgres)**: service container `postgres:16` com credenciais descartáveis, `prisma migrate deploy` e `nx run-many -t test-integration`. O job não é obrigatório no ruleset `proteger-main`. O alvo `test-integration` tem padrões em `targetDefaults` do `nx.json` e hoje existe em `shared-prisma` (fumaça `SELECT 1`) e `import-infra`
 - lint, test, build funcionando para todos os projetos
 - skill `bounded-context-scaffolder` criada (gera novo bounded context com estrutura + proteções)
