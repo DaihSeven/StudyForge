@@ -1,15 +1,20 @@
 import { ExamAttemptResultSchema, ExamAttemptViewSchema, ConfirmAnswerResponseSchema } from '@studyforge/shared/contracts';
 import { ExamProfile } from '@studyforge/quiz/domain';
-import { FakeClock, FakeIds, FakeSource, FakeStudent, InMemoryAttempts, makeProfile, makeQuestions, MIN, T0 } from '../../testing/support';
+import { FakeBank, FakeClock, FakeIds, FakeSeen, FakeStudent, InMemoryAttempts, makeProfile, makeQuestions, makeRouter, MIN, T0 } from '../../testing/support';
 import { ConfirmAnswerUseCase } from './confirm-answer.use-case';
 import { FinishExamAttemptUseCase } from './finish-exam-attempt.use-case';
 import { GetExamAttemptResultUseCase } from './get-exam-attempt-result.use-case';
 import { GetExamAttemptUseCase } from './get-exam-attempt.use-case';
 import { SelectAnswerUseCase } from './select-answer.use-case';
-import { StartExamAttemptUseCase } from './start-exam-attempt.use-case';
+import { StartGeneralExamUseCase } from './start-general-exam.use-case';
+
+/** Aleatoriedade "identidade": todo embaralhamento mantém a ordem, então o simulado sai na ordem do banco (q1, q2, q3, q4). */
+const IDENTITY_RANDOM = { next: () => 0.9999999 };
+/** O banco fictício: as questões q1..q4 de `makeQuestions`, na versão do guia do perfil. */
+const bankOf = (profile: ExamProfile) => new FakeBank(makeQuestions(profile).map((question) => ({ props: question.props, guideVersion: profile.props.guideVersion })));
 
 function setup() {
-  const source = new FakeSource();
+  const profile = makeProfile();
   const repository = new InMemoryAttempts();
   const clock = new FakeClock();
   const student = new FakeStudent();
@@ -18,7 +23,7 @@ function setup() {
     repository,
     clock,
     student,
-    start: new StartExamAttemptUseCase(source, repository, ids, clock, student),
+    start: new StartGeneralExamUseCase(makeRouter(profile), bankOf(profile), new FakeSeen(), repository, ids, clock, student, IDENTITY_RANDOM),
     get: new GetExamAttemptUseCase(repository, clock, student),
     select: new SelectAnswerUseCase(repository, clock, student),
     confirm: new ConfirmAnswerUseCase(repository, clock, student),
@@ -30,53 +35,10 @@ type Ctx = ReturnType<typeof setup>;
 
 const code = (result: { isErr(): boolean; error?: { code: string } }) => (result.isErr() ? result.error?.code : 'OK');
 async function startAttempt(ctx: Ctx, mode: 'STUDY' | 'EXAM') {
-  return (await ctx.start.execute({ mode })).getOrThrow();
+  return (await ctx.start.execute({ certificationCode: 'FIC-01', size: 4, mode })).getOrThrow();
 }
 const mark = (ctx: Ctx, attemptId: string, questionId: string, ...letters: string[]) =>
   letters.reduce((p, letter) => p.then(() => ctx.select.execute({ attemptId, questionId, letter })), Promise.resolve<unknown>(null));
-
-describe('StartExamAttemptUseCase', () => {
-  it('starts a study attempt and returns a view that passes ExamAttemptViewSchema', async () => {
-    const ctx = setup();
-    const view = await startAttempt(ctx, 'STUDY');
-    expect(ExamAttemptViewSchema.safeParse(view).success).toBe(true);
-    expect(view).toMatchObject({ mode: 'STUDY', guideVersion: 'ficticia-1', durationMinutes: 10 });
-    expect(view.progress).toMatchObject({ status: 'ANSWERING', deadlineAt: null, currentIndex: 0, serverNow: T0 });
-    expect(view.questions.map((q) => q.id)).toEqual(['q1', 'q2', 'q3', 'q4']);
-    expect(view.domains).toEqual([{ id: 'D1', name: 'Domínio 1' }, { id: 'D2', name: 'Domínio 2' }]);
-    expect(ctx.repository.items.size).toBe(1);
-  });
-
-  it('starts an exam attempt with the deadline = now + the duration', async () => {
-    const ctx = setup();
-    const view = await startAttempt(ctx, 'EXAM');
-    expect(view.progress.deadlineAt).toBe(T0 + 10 * MIN);
-  });
-
-  it('NEVER puts isCorrect or an explanation in the view', async () => {
-    const ctx = setup();
-    const json = JSON.stringify(await startAttempt(ctx, 'EXAM'));
-    expect(json).not.toContain('isCorrect');
-    expect(json).not.toContain('explanation');
-    expect(json).not.toContain('EXPLICACAO-SECRETA');
-  });
-
-  it('uses an unpredictable-id port (the id comes from the generator) and the student of the request as the owner', async () => {
-    const ctx = setup();
-    const view = await startAttempt(ctx, 'STUDY');
-    expect(view.attemptId).toBe('attempt-1');
-    expect(ctx.repository.items.get('attempt-1')?.state.owner).toMatchObject({ kind: 'GENERAL' });
-    expect(ctx.repository.items.get('attempt-1')?.state.owner.studentId.value).toBe('student-1');
-  });
-
-  it('keeps two attempts apart', async () => {
-    const ctx = setup();
-    const first = await startAttempt(ctx, 'STUDY');
-    const second = await startAttempt(ctx, 'EXAM');
-    expect(first.attemptId).not.toBe(second.attemptId);
-    expect(ctx.repository.items.size).toBe(2);
-  });
-});
 
 describe('GetExamAttemptUseCase', () => {
   it('returns the view of an existing attempt, with the answers marked so far', async () => {
@@ -172,12 +134,11 @@ describe('resultado com a pontuação oficial do guia', () => {
   it('passes the official passing score and the provider of the guide in the exam result, and not in the study result', async () => {
     const ctx = setup();
     const profile = ExamProfile.create({ ...makeProfile().props, officialPassingScore: '700 de 1.000' }).getOrThrow();
-    const source = { loadGeneralExam: async () => ({ profile, questions: makeQuestions(profile) }) };
-    const start = new StartExamAttemptUseCase(source, ctx.repository, new FakeIds(), ctx.clock, ctx.student);
-    const exam = (await start.execute({ mode: 'EXAM' })).getOrThrow();
+    const start = new StartGeneralExamUseCase(makeRouter(profile), bankOf(profile), new FakeSeen(), ctx.repository, new FakeIds(), ctx.clock, ctx.student, IDENTITY_RANDOM);
+    const exam = (await start.execute({ certificationCode: 'FIC-01', size: 4, mode: 'EXAM' })).getOrThrow();
     const result = (await ctx.finish.execute({ attemptId: exam.attemptId })).getOrThrow();
     expect(result).toMatchObject({ passingScorePercent: 50, officialPassingScore: '700 de 1.000', certificationProvider: 'Exemplo' });
-    const study = (await start.execute({ mode: 'STUDY' })).getOrThrow();
+    const study = (await start.execute({ certificationCode: 'FIC-01', size: 4, mode: 'STUDY' })).getOrThrow();
     expect(study.attemptId).not.toBe(exam.attemptId);
   });
 });

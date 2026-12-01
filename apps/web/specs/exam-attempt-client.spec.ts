@@ -1,3 +1,4 @@
+import { CERTIFICATIONS_ENDPOINT, createCertificationsClient } from '../src/lib/certifications-client';
 import { createExamAttemptClient, EXAM_ATTEMPTS_ENDPOINT } from '../src/lib/exam-attempt-client';
 
 const progress = { status: 'ANSWERING', answers: {}, confirmed: [], currentIndex: 0, deadlineAt: null, serverNow: 1000 };
@@ -22,13 +23,15 @@ function fakeFetch(status: number, body: unknown) {
   return { impl, calls };
 }
 
+const request = { certificationCode: 'FIC-01', size: 25, mode: 'EXAM' } as const;
+
 describe('createExamAttemptClient', () => {
-  it('start: POSTs the mode to /api/exam-attempts and returns the view validated by the contract', async () => {
+  it('start: POSTs the certification, size and mode to /api/exam-attempts and returns the view validated by the contract', async () => {
     const { impl, calls } = fakeFetch(201, view);
-    const response = await createExamAttemptClient(impl).start('STUDY');
+    const response = await createExamAttemptClient(impl).start({ certificationCode: 'FIC-01', size: 25, mode: 'STUDY' });
     expect(calls[0].url).toBe(EXAM_ATTEMPTS_ENDPOINT);
     expect(calls[0].init.method).toBe('POST');
-    expect(JSON.parse(calls[0].init.body as string)).toEqual({ mode: 'STUDY' });
+    expect(JSON.parse(calls[0].init.body as string)).toEqual({ certificationCode: 'FIC-01', size: 25, mode: 'STUDY' });
     expect(response).toEqual({ ok: true, data: view });
   });
 
@@ -75,23 +78,87 @@ describe('createExamAttemptClient', () => {
     const impl = (async () => {
       throw new TypeError('fetch failed');
     }) as unknown as typeof fetch;
-    const response = await createExamAttemptClient(impl).start('EXAM');
+    const response = await createExamAttemptClient(impl).start(request);
     expect(response).toMatchObject({ ok: false, status: 0, code: 'API_UNAVAILABLE' });
   });
 
   it('turns a 5xx without the API JSON (the Next proxy answering) into API_UNAVAILABLE', async () => {
     const impl = (async () => ({ ok: false, status: 502, json: async () => Promise.reject(new Error('not json')) }) as unknown as Response) as unknown as typeof fetch;
-    expect(await createExamAttemptClient(impl).start('EXAM')).toMatchObject({ ok: false, status: 502, code: 'API_UNAVAILABLE' });
+    expect(await createExamAttemptClient(impl).start(request)).toMatchObject({ ok: false, status: 502, code: 'API_UNAVAILABLE' });
   });
 
   it('turns a 4xx without JSON into a generic HTTP_ code', async () => {
     const impl = (async () => ({ ok: false, status: 418, json: async () => Promise.reject(new Error('not json')) }) as unknown as Response) as unknown as typeof fetch;
-    expect(await createExamAttemptClient(impl).start('EXAM')).toMatchObject({ ok: false, status: 418, code: 'HTTP_418' });
+    expect(await createExamAttemptClient(impl).start(request)).toMatchObject({ ok: false, status: 418, code: 'HTTP_418' });
   });
 
   it('rejects a response that does not match the contract (INVALID_RESPONSE), including a question that leaks isCorrect', async () => {
     const leaky = { ...view, questions: [{ ...view.questions[0], alternatives: [{ letter: 'A', text: 'a', isCorrect: true }] }] };
-    expect(await createExamAttemptClient(fakeFetch(201, leaky).impl).start('STUDY')).toMatchObject({ ok: false, code: 'INVALID_RESPONSE' });
+    expect(await createExamAttemptClient(fakeFetch(201, leaky).impl).start(request)).toMatchObject({ ok: false, code: 'INVALID_RESPONSE' });
     expect(await createExamAttemptClient(fakeFetch(200, { nope: true }).impl).finish('a-1')).toMatchObject({ ok: false, code: 'INVALID_RESPONSE' });
+  });
+
+  describe('recusa por falta de questões no banco (409)', () => {
+    const shortages = [
+      { domainId: 'D1', domainName: 'Primeiro', quota: 8, available: 5, missing: 3 },
+      { domainId: 'D3', domainName: 'Terceiro', quota: 9, available: 0, missing: 9 },
+    ];
+
+    it('returns every domain that falls short, validated by the contract', async () => {
+      const response = await createExamAttemptClient(fakeFetch(409, { code: 'INSUFFICIENT_DOMAIN_QUESTIONS', message: 'Not enough.', shortages }).impl).start(request);
+      expect(response).toEqual({ ok: false, status: 409, code: 'INSUFFICIENT_DOMAIN_QUESTIONS', message: 'Not enough.', shortages });
+    });
+
+    it('ignores a shortages list that does not match the contract, keeping the plain error', async () => {
+      const response = await createExamAttemptClient(fakeFetch(409, { code: 'INSUFFICIENT_DOMAIN_QUESTIONS', message: 'Not enough.', shortages: [{ domainId: 'D1' }] }).impl).start(request);
+      expect(response).toEqual({ ok: false, status: 409, code: 'INSUFFICIENT_DOMAIN_QUESTIONS', message: 'Not enough.' });
+    });
+
+    it('has no shortages on other errors, nor on an empty list', async () => {
+      expect(await createExamAttemptClient(fakeFetch(409, { code: 'X', message: 'm', shortages: [] }).impl).start(request)).not.toHaveProperty('shortages');
+      expect(await createExamAttemptClient(fakeFetch(404, { code: 'CERTIFICATION_NOT_FOUND', message: 'm' }).impl).start(request)).not.toHaveProperty('shortages');
+    });
+  });
+});
+
+const summary = { code: 'FIC-01', provider: 'Exemplo', name: 'Fictícia', guideVersion: 'v1' };
+const profile = {
+  certification: { provider: 'Exemplo', name: 'Fictícia', code: 'FIC-01' },
+  guideVersion: 'v1',
+  totalQuestions: 10,
+  examSizes: [5, 10],
+  domains: [{ id: 'D1', name: 'Primeiro', description: 'Descrição', weightPercent: 100 }],
+  questionTypes: [{ alternatives: 4, correct: 1 }],
+  durationMinutes: 20,
+  passingScorePercent: 70,
+};
+
+describe('createCertificationsClient', () => {
+  it('list: GETs /api/certifications and returns the summaries validated by the contract', async () => {
+    const { impl, calls } = fakeFetch(200, [summary]);
+    expect(await createCertificationsClient(impl).list()).toEqual({ ok: true, data: [summary] });
+    expect([calls[0].url, calls[0].init.method]).toEqual([CERTIFICATIONS_ENDPOINT, 'GET']);
+  });
+
+  it('profile: GETs /api/certifications/:code, encoding the code, and returns the profile with its sizes', async () => {
+    const { impl, calls } = fakeFetch(200, profile);
+    const response = await createCertificationsClient(impl).profile('FIC/01');
+    expect(calls[0].url).toBe('/api/certifications/FIC%2F01');
+    expect(response).toMatchObject({ ok: true, data: { examSizes: [5, 10] } });
+  });
+
+  it('turns a response out of the contract into INVALID_RESPONSE and an API error into its code and message', async () => {
+    expect(await createCertificationsClient(fakeFetch(200, [{ code: 'X' }]).impl).list()).toMatchObject({ ok: false, code: 'INVALID_RESPONSE' });
+    expect(await createCertificationsClient(fakeFetch(404, { code: 'CERTIFICATION_NOT_FOUND', message: 'Sem guia.' }).impl).profile('NAO')).toMatchObject({ ok: false, status: 404, code: 'CERTIFICATION_NOT_FOUND', message: 'Sem guia.' });
+  });
+
+  it('uses the global fetch when none is injected', async () => {
+    const original = globalThis.fetch;
+    globalThis.fetch = (async () => ({ ok: true, status: 200, json: async () => [summary] }) as unknown as Response) as unknown as typeof fetch;
+    try {
+      expect(await createCertificationsClient().list()).toEqual({ ok: true, data: [summary] });
+    } finally {
+      globalThis.fetch = original;
+    }
   });
 });

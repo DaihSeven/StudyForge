@@ -43,6 +43,11 @@ export class ExamProfile {
     return this.props.domains.find((domain) => domain.id === id);
   }
 
+  /** O simulado geral só oferece os tamanhos listados no perfil. */
+  offersSize(size: number): boolean {
+    return this.props.examSizes.includes(size);
+  }
+
   hasFormat(format: QuestionFormat): boolean {
     return this.props.questionTypes.some((candidate) => sameFormat(candidate, format));
   }

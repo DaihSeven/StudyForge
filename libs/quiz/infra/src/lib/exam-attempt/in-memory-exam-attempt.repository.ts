@@ -18,4 +18,8 @@ export class InMemoryExamAttemptRepository implements ExamAttemptRepository {
   async findById(id: EntityId): Promise<ExamAttempt | null> {
     return this.attempts.get(id.value) ?? null;
   }
+
+  async listByStudent(studentId: string): Promise<readonly ExamAttempt[]> {
+    return [...this.attempts.values()].filter((attempt) => attempt.state.owner.studentId.value === studentId);
+  }
 }

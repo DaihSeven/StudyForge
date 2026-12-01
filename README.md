@@ -255,6 +255,8 @@ Terminal 2, web na porta 3000 (o Next repassa `/api/draft-questions/*` para a AP
 NEXT_PUBLIC_DEMO_ORGANIZATION_ID=org-demo NEXT_PUBLIC_DEMO_MENTOR_ID=mentor-demo npx nx dev web
 ```
 
+O `/simulado` sorteia as questões do **banco geral** (PostgreSQL): a API precisa do `DATABASE_URL` com a migration `create_question_bank` aplicada e de pelo menos uma certificação com guia e questões carregadas. Para experimentar sem dado real, siga o passo a passo de [`docs/exemplos/banco-geral/README.md`](docs/exemplos/banco-geral/README.md); a carga de questões reais está em [`docs/certificacoes/README.md`](docs/certificacoes/README.md).
+
 No Codespace, abra a aba **Ports** (Portas), localize a **3000** ("Next.js (web)", já encaminhada pelo `devcontainer.json`) e abra o endereço dela no navegador (a raiz redireciona para `/simulado`; a tela do mentor está em `/rascunhos/novo`). Só a 3000 precisa ser aberta: o navegador conversa apenas com o web, e o web fala com a API por dentro do Codespace. **Mantenha as portas privadas.** As variáveis `NEXT_PUBLIC_*` são lidas quando o Next sobe: se mudar, reinicie o `nx dev web`. Se a tela mostrar "API indisponível", a API não está de pé na 3333. Não exponha a API com provedor real publicamente antes do Marco 3.2 ([ADR-010](docs/adrs/adr-010-ia-opcional-na-geracao-de-rascunhos.md), risco aceito).
 
 **Dica ao mentor:** cole **texto de estudo explicativo, não uma lista de tópicos**. Com lista de tópicos, o modelo tende a perguntar o que o texto "menciona"; com texto explicativo, gera perguntas conceituais (achado registrado no ADR-010, item 18).

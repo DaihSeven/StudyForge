@@ -28,8 +28,11 @@ afterEach(() => {
 async function renderScreen(props: { tickMs?: number } = {}) {
   render(<SimuladoScreen fetchImpl={api.fetch} {...props} />);
 }
+/** Espera a montagem carregar (certificações e perfil): a certificação e o primeiro tamanho já vêm marcados. */
+const ready = () => screen.findByRole('radio', { name: '4 questões' });
 async function start(mode: 'Modo estudo' | 'Modo prova', props: { tickMs?: number } = {}) {
   await renderScreen(props);
+  await ready();
   await click(screen.getByRole('radio', { name: mode }));
   await press('Iniciar simulado');
 }
@@ -43,12 +46,14 @@ async function studyThrough(to: number) {
   }
 }
 
-describe('SimuladoScreen — escolha do modo', () => {
-  it('shows the title, the mode group with study selected, and the fictitious notice', async () => {
+describe('SimuladoScreen — montagem do simulado', () => {
+  it('shows the title, the setup heading and the mode group with study selected, with no fictitious notice', async () => {
     await renderScreen();
+    await screen.findByRole('radio', { name: '4 questões' });
     expect(screen.getByRole('heading', { level: 1, name: 'Simulado' })).toBeTruthy();
-    expect(screen.getByRole('heading', { level: 2, name: 'Escolha o modo' })).toBeTruthy();
-    expect(screen.getByRole('note').textContent).toContain('FICTÍCIO');
+    expect(screen.getByRole('heading', { level: 2, name: 'Monte o simulado' })).toBeTruthy();
+    expect(screen.queryByRole('note')).toBeNull();
+    expect(document.body.textContent).not.toContain('FICTÍCIO');
     const group = screen.getByRole('group', { name: 'Modo do simulado' });
     const radios = within(group).getAllByRole('radio') as HTMLInputElement[];
     expect(radios.map((r) => r.labels?.[0].textContent)).toEqual(['Modo estudo', 'Modo prova']);
@@ -57,19 +62,22 @@ describe('SimuladoScreen — escolha do modo', () => {
 
   it('describes each mode through aria-describedby, the exam one mentioning the automatic send', async () => {
     await renderScreen();
+    await screen.findByRole('radio', { name: '4 questões' });
     const describe = (name: string) => document.getElementById(screen.getByRole('radio', { name }).getAttribute('aria-describedby') as string)?.textContent;
     expect(describe('Modo estudo')).toContain('sem limite de tempo');
     expect(describe('Modo prova')).toContain('envio automático');
   });
 
-  it('does not call the API before the student starts', async () => {
+  it('only reads the certifications and the profile before the student starts: no attempt is created', async () => {
     await renderScreen();
+    await screen.findByRole('radio', { name: '4 questões' });
     expect(api.calls).toHaveLength(0);
+    expect(api.certificationCalls).toEqual([{ method: 'GET', path: '/' }, { method: 'GET', path: '/EXEMPLO-FD' }]);
   });
 
-  it('starts the attempt by POSTing the chosen mode and shows the first question', async () => {
+  it('starts the attempt by POSTing the chosen certification, size and mode and shows the first question', async () => {
     await start('Modo prova');
-    expect(api.calls[0]).toMatchObject({ method: 'POST', path: '/', body: { mode: 'EXAM' } });
+    expect(api.calls[0]).toMatchObject({ method: 'POST', path: '/', body: { certificationCode: 'EXEMPLO-FD', size: 4, mode: 'EXAM' } });
     expect(await screen.findByRole('heading', { level: 2, name: 'Questão 1 de 4' })).toBeTruthy();
   });
 
@@ -77,7 +85,7 @@ describe('SimuladoScreen — escolha do modo', () => {
     api.networkDownNext();
     await start('Modo estudo');
     expect(screen.getByRole('alert').textContent).toContain('Não foi possível falar com o servidor');
-    expect(screen.getByRole('heading', { level: 2, name: 'Escolha o modo' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 2, name: 'Monte o simulado' })).toBeTruthy();
     await press('Iniciar simulado');
     expect(await screen.findByRole('heading', { level: 2, name: 'Questão 1 de 4' })).toBeTruthy();
     expect(screen.queryByRole('alert')).toBeNull();
@@ -87,6 +95,101 @@ describe('SimuladoScreen — escolha do modo', () => {
     api.failNext(503, { code: 'DEMO_STUDENT_NOT_CONFIGURED', message: 'Set DEMO_STUDENT_ID on the API server.' });
     await start('Modo estudo');
     expect(screen.getByRole('alert').textContent).toContain('Set DEMO_STUDENT_ID on the API server.');
+  });
+});
+
+describe('SimuladoScreen — certificação e tamanho (banco geral)', () => {
+  const twoCertifications = [
+    { code: 'FIC-A', name: 'Fictícia A', provider: 'Exemplo', sizes: [5, 10] },
+    { code: 'FIC-B', name: 'Fictícia B', provider: 'Outro', sizes: [3] },
+  ];
+
+  it('lists the certifications from the API and the sizes of the profile of the chosen one, with the first of each already chosen', async () => {
+    api = createFakeExamApi({ certifications: twoCertifications });
+    await renderScreen();
+    expect(await screen.findByRole('radio', { name: '5 questões' })).toBeTruthy();
+    const certifications = within(screen.getByRole('group', { name: 'Certificação' })).getAllByRole('radio') as HTMLInputElement[];
+    expect(certifications.map((r) => [r.labels?.[0].textContent, r.checked])).toEqual([['Fictícia A (FIC-A)', true], ['Fictícia B (FIC-B)', false]]);
+    const sizes = within(screen.getByRole('group', { name: 'Tamanho do simulado' })).getAllByRole('radio') as HTMLInputElement[];
+    expect(sizes.map((r) => [r.labels?.[0].textContent, r.checked])).toEqual([['5 questões', true], ['10 questões', false]]);
+  });
+
+  it('changing the certification loads its own sizes (nothing fixed in the screen)', async () => {
+    api = createFakeExamApi({ certifications: twoCertifications });
+    await renderScreen();
+    await screen.findByRole('radio', { name: '5 questões' });
+    await click(screen.getByRole('radio', { name: 'Fictícia B (FIC-B)' }));
+    expect(await screen.findByRole('radio', { name: '3 questões' })).toBeTruthy();
+    expect(screen.queryByRole('radio', { name: '5 questões' })).toBeNull();
+    expect(api.certificationCalls.map((c) => c.path)).toEqual(['/', '/FIC-A', '/FIC-B']);
+  });
+
+  it('sends the chosen certification and size, not the defaults', async () => {
+    api = createFakeExamApi({ certifications: twoCertifications });
+    await renderScreen();
+    await screen.findByRole('radio', { name: '5 questões' });
+    await click(screen.getByRole('radio', { name: '10 questões' }));
+    await click(screen.getByRole('radio', { name: 'Modo prova' }));
+    await press('Iniciar simulado');
+    expect(api.calls[0].body).toEqual({ certificationCode: 'FIC-A', size: 10, mode: 'EXAM' });
+    expect(await screen.findByText(/Fictícia A \(FIC-A\)/)).toBeTruthy();
+  });
+
+  it('says that there are no certifications yet, with no start button, when no guide is loaded', async () => {
+    api = createFakeExamApi({ certifications: [] });
+    await renderScreen();
+    expect(await screen.findByText(/Nenhuma certificação está disponível ainda/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Iniciar simulado' })).toBeNull();
+  });
+
+  it('shows an alert and lets the student try loading the certifications again', async () => {
+    api.failCertificationsNext(503, { code: 'API_UNAVAILABLE', message: 'Servidor fora do ar.' });
+    await renderScreen();
+    expect((await screen.findByRole('alert')).textContent).toContain('Servidor fora do ar.');
+    await press('Tentar de novo');
+    expect(await screen.findByRole('radio', { name: '4 questões' })).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('shows an alert when the profile of the chosen certification cannot be loaded, and does not allow starting', async () => {
+    api = createFakeExamApi({ certifications: twoCertifications });
+    await renderScreen();
+    await screen.findByRole('radio', { name: '5 questões' });
+    api.failCertificationsNext(404, { code: 'CERTIFICATION_NOT_FOUND', message: 'Sem guia para esta prova.' });
+    await click(screen.getByRole('radio', { name: 'Fictícia B (FIC-B)' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('Sem guia para esta prova.');
+    expect(screen.queryByRole('radio', { name: '3 questões' })).toBeNull();
+    expect(button('Iniciar simulado').disabled).toBe(true);
+  });
+
+  describe('bank without enough questions (409)', () => {
+    const shortages = [
+      { domainId: 'D1', domainName: 'Domínio Um', quota: 3, available: 2, missing: 1 },
+      { domainId: 'D2', domainName: 'Domínio Dois', quota: 2, available: 0, missing: 2 },
+    ];
+
+    it('says that the size cannot be built and lists EVERY domain with its own shortage, singular and plural', async () => {
+      api.shortages = shortages;
+      await start('Modo estudo');
+      const alert = screen.getByRole('alert');
+      expect(alert.textContent).toContain('O simulado de 4 questões não pode ser montado agora');
+      expect(alert.textContent).toContain('2 domínios');
+      expect(within(alert).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+        'Domínio Um: faltam 1 questão (há 2, são necessárias 3).',
+        'Domínio Dois: faltam 2 questões (há 0, são necessárias 2).',
+      ]);
+    });
+
+    it('uses the singular when only one domain falls short, stays on the setup and lets the student choose again', async () => {
+      api.shortages = [shortages[0]];
+      await start('Modo estudo');
+      expect(screen.getByRole('alert').textContent).toContain('1 domínio.');
+      expect(screen.getByRole('heading', { level: 2, name: 'Monte o simulado' })).toBeTruthy();
+      api.shortages = null;
+      await press('Iniciar simulado');
+      expect(await screen.findByRole('heading', { level: 2, name: 'Questão 1 de 4' })).toBeTruthy();
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
   });
 });
 
@@ -157,6 +260,7 @@ describe('SimuladoScreen — modo estudo', () => {
 
   it('shows no answer key nor explanation before confirming: nothing from the server carries it', async () => {
     const { container } = render(<SimuladoScreen fetchImpl={api.fetch} />);
+    await ready();
     await click(screen.getByRole('radio', { name: 'Modo estudo' }));
     await press('Iniciar simulado');
     await mark('q1', 'A');
@@ -208,6 +312,7 @@ describe('SimuladoScreen — modo prova', () => {
   it('shows the timer from the server deadline, ticking down without a polite announcement every second', async () => {
     jest.useFakeTimers();
     const { container } = render(<SimuladoScreen fetchImpl={api.fetch} tickMs={1000} />);
+    await ready();
     await click(screen.getByRole('radio', { name: 'Modo prova' }));
     await press('Iniciar simulado');
     expect(screen.getByRole('timer').textContent).toBe('10:00');
@@ -221,6 +326,7 @@ describe('SimuladoScreen — modo prova', () => {
   it('announces 5 minutes and 1 minute left in a polite region', async () => {
     jest.useFakeTimers();
     const { container } = render(<SimuladoScreen fetchImpl={api.fetch} tickMs={1000} />);
+    await ready();
     await click(screen.getByRole('radio', { name: 'Modo prova' }));
     await press('Iniciar simulado');
     await act(async () => {
@@ -235,6 +341,7 @@ describe('SimuladoScreen — modo prova', () => {
 
   it('gives no feedback and no confirm button, and lets the student change the answer', async () => {
     const { container } = render(<SimuladoScreen fetchImpl={api.fetch} />);
+    await ready();
     await click(screen.getByRole('radio', { name: 'Modo prova' }));
     await press('Iniciar simulado');
     expect(screen.queryByRole('button', { name: 'Confirmar resposta' })).toBeNull();
@@ -277,6 +384,7 @@ describe('SimuladoScreen — modo prova', () => {
   it('asks the API to finish when the time runs out, and says that it was sent automatically', async () => {
     jest.useFakeTimers();
     render(<SimuladoScreen fetchImpl={api.fetch} tickMs={1000} />);
+    await ready();
     await click(screen.getByRole('radio', { name: 'Modo prova' }));
     await press('Iniciar simulado');
     api.now += 10 * 60_000;
@@ -336,6 +444,7 @@ describe('SimuladoScreen — resultado', () => {
   it('shows the passing score also when the exam is sent automatically by timeout', async () => {
     jest.useFakeTimers();
     render(<SimuladoScreen fetchImpl={api.fetch} tickMs={1000} />);
+    await ready();
     await click(screen.getByRole('radio', { name: 'Modo prova' }));
     await press('Iniciar simulado');
     api.now += 10 * 60_000;
@@ -395,7 +504,8 @@ describe('SimuladoScreen — resultado', () => {
     const heading = await screen.findByRole('heading', { level: 2, name: 'Resultado' });
     expect(document.activeElement).toBe(heading);
     await press('Refazer simulado');
-    expect(screen.getByRole('heading', { level: 2, name: 'Escolha o modo' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 2, name: 'Monte o simulado' })).toBeTruthy();
+    await screen.findByRole('radio', { name: '4 questões' });
     await press('Iniciar simulado');
     expect(api.calls.filter((c) => c.method === 'POST' && c.path === '/')).toHaveLength(2);
   });

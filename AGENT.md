@@ -19,9 +19,7 @@ O quiz **não usa** `QuestionType` nem `QUESTION_TYPE_RULES`. Os arquivos tempor
 (repositório em memória; reiniciar a API perde as tentativas) e o web fala com `/api/exam-attempts` pelo proxy do Next,
 validando cada resposta com os contratos de `shared/contracts` (`exam-attempt-api.schema`). **A questão enviada ao
 navegador nunca leva `isCorrect` nem explicação antes da hora**: o gabarito só sai no feedback do estudo ou no resultado.
-O exame é o FICTÍCIO (certificação, domínios, pesos, tempo e nota de corte inventados), movido para
-`libs/quiz/infra/src/lib/exam-source/fictitious-exam.data.ts`, validado pelos contratos e pelo domínio ao carregar
-(falha alto se estiver inconsistente). Some quando o banco geral existir (Fatia 4).
+O simulado fictício da Fatia 1 a 3 **saiu na Fatia 5**: o `/simulado` agora usa o perfil dos guias e o banco geral (ver o parágrafo "Banco geral e sorteio (Fatia 5)").
 
 **Guias e perfis de prova (Fatia 4, `docs/REGRAS_DO_PRODUTO.md`, seção 5).** Cada prova tem um guia em Markdown em `docs/certificacoes/`, um arquivo por prova
 (`<provedor>-<codigo>.md` em minúsculas, ex.: `aws-clf-c02.md`), no formato do `_modelo.md` (tabelas com coluna **Origem** em todas as linhas: `guia oficial` ou
@@ -31,8 +29,24 @@ arquivo = provedor + código) e `GET /api/certifications` e `GET /api/certificat
 `dist/apps/api/guias/` e a API lê de lá na subida (`GUIDES_DIR` troca a pasta); **guia inválido ou pasta ilegível impede a API de subir**, com a lista de problemas.
 Pasta sem guia real sobe com aviso. Só a versão atual do guia fica no arquivo. A nota de corte é um percentual (conversão da pontuação oficial: decisão da autora,
 registrada na Origem); o campo "Pontuação oficial de aprovação" (texto livre) e o provedor do guia aparecem ao lado dela no resultado da prova (`Nota de corte: 70%
-(baseada na pontuação oficial de AWS: 700 de 1.000).`), vindos do servidor. O simulado fictício de `/simulado` AINDA não usa os guias (a fonte dele troca na fatia do banco geral).
+(baseada na pontuação oficial de AWS: 700 de 1.000).`), vindos do servidor.
 Quem consome o perfil fora do quiz (importação, IA por domínio, Fatia 3b) o receberá pelo contrato `ExamProfile`, nunca importando `quiz`. Validar um guia: ver `docs/certificacoes/README.md`.
+
+**Banco geral e sorteio (Fatia 5, `docs/REGRAS_DO_PRODUTO.md`, seções 4, 8 e 10; ADR-008 nos pontos que o ADR-011 manteve).** O banco geral é **Prisma/PostgreSQL**
+(`question_bank_questions` e `question_bank_alternatives`, migration `20261201120000_create_question_bank`), recurso da plataforma, **sem `organizationId`**; só guarda questão
+aprovada (`approvedAt`) e o formato vem das contagens do perfil (`alternativesCount`, `correctCount`), não do enum `QuestionType`. Port `QuestionBank` em `quiz/application`;
+`PrismaQuestionBank` é o adaptador real; `InMemoryQuestionBank` (`quiz/infra`) existe **só para testes** e nenhum módulo o liga. O sorteio é a função pura
+`drawExamQuestionIds` (`quiz/domain`, aleatoriedade injetada por `RandomSource`): cotas pelo maior resto, **recusa com todos os domínios que faltam** (`InsufficientQuestionsError`,
+cada um com a sua falta; nunca completa com outro domínio), preferência por questões ainda não vistas e complemento só com vistas do mesmo domínio. `StartGeneralExamUseCase`
+recebe `{ certificationCode, size, mode }`, usa o perfil do `GuideRouter`, só questões da **versão atual do guia**, e a tentativa guarda o snapshot das questões.
+"Visto" = a questão está no snapshot de alguma tentativa iniciada do aluno, na certificação (`AttemptHistorySeenQuestions` sobre `ExamAttemptRepository.listByStudent`):
+**enquanto as tentativas são em memória, reiniciar a API zera o "visto"**. `POST /api/exam-attempts` responde 404 `CERTIFICATION_NOT_FOUND`, 400 `SIZE_NOT_OFFERED` e
+409 `INSUFFICIENT_DOMAIN_QUESTIONS` (com `shortages`). A tela `/simulado` escolhe certificação, tamanho (do perfil) e modo; o aviso de exame fictício saiu.
+**Só o admin altera o banco**: não há rota HTTP de escrita (o upload pela tela é a Fatia 6, depende do Marco 3.2). A carga é o CLI
+`node dist/apps/api/load-bank.js <arquivo.json> [--apply]` (segundo entry do webpack da api; `LoadQuestionBankUseCase` em `quiz/application`): **dry-run por padrão**, `--apply` é a
+aprovação do admin (o arquivo é a revisão; ver `docs/certificacoes/README.md`), questão inválida não barra as válidas e volta com posição e motivo, reimportar o mesmo `id` atualiza;
+códigos de saída 0, 1 (houve rejeitadas) e 2 (uso ou arquivo). **Questões reais nunca entram no repositório (é público)**: ficam em `dados-privados/` (ignorada pelo Git). Exemplo fictício:
+`docs/exemplos/banco-geral/` (guia FIC-01 e 16 questões; usar com `GUIDES_DIR` apontando para a pasta `guias/` dele).
 
 **Escala do tempo da prova (implementada na Fatia 3).** Em minutos, `ceil(tempo do perfil × tamanho do simulado ÷
 total de questões da prova real)`, em aritmética inteira (`examDurationMinutes`, `quiz/domain`).
@@ -52,12 +66,11 @@ publicamente antes do Marco 3.2.**
   como estão**. Impacto mapeado: `DraftQuestion` e a validação do import, o use case de geração, o prompt e a tool do Groq,
   o mock, a tela do mentor (`generate-drafts-screen`), e uma migração que troca o enum por colunas de formato com
   preenchimento das linhas existentes.
-- **Fatia 4 ou 5 — versão do guia na questão:** a questão **não carrega a versão do guia** (`ExamQuestion` só tem
-  `certificationCode` e `domainId`). Quando os domínios mudarem entre versões do guia, as questões do banco vão exigir um
-  **mapeamento** de domínio por versão. Isso precisa ser decidido antes de o banco geral existir. A tentativa já guarda o
-  `guideVersion` do perfil em que foi feita.
+- ~~**Versão do guia na questão**~~ **(resolvida na Fatia 5).** O banco guarda `guideVersion` em cada questão (a versão do guia contra a qual
+  ela foi validada na carga) e o sorteio só usa as questões da **versão atual do perfil**. Quando o guia mudar de versão, as questões da versão antiga deixam de ser
+  sorteadas até o admin recarregá-las (ou revisá-las) contra o guia novo; não há mapeamento automático de domínios entre versões. A tentativa guarda o `guideVersion` do perfil em que foi feita.
 - **Persistência das tentativas:** o repositório é em memória. Persistir (Prisma) fica para fatia própria, com o
-  snapshot das questões que o agregado já guarda.
+  snapshot das questões que o agregado já guarda. É quando o "visto" do sorteio passa a durar além de um restart (só muda a implementação de `SeenQuestions`).
 
 `AGENT.md` complementa o `CLAUDE.md`. Em caso de conflito, as decisões
 específicas registradas no `CLAUDE.md` e no `README.md` prevalecem.
@@ -70,8 +83,8 @@ application e infra com o `UserRepository` (`findById`, `findByEmail`, `save`), 
 restante de application/infra do `identity` ainda por fazer). Existe hoje:
 
 - monorepo Nx 23 com 14 projetos
-- `apps/api` (NestJS 11): ZodValidationPipe, POST /api/draft-questions endpoint com validação Zod, o módulo `exam-attempt` (`/api/exam-attempts`: iniciar, ler, responder, confirmar, finalizar e resultado) e o módulo `certifications` (`/api/certifications`: lista e perfil de cada guia)
-- `apps/web` (Next.js 16, App Router, `--webpack`): tela do mentor `/rascunhos/novo` e tela do simulado `/simulado` (a raiz `/` redireciona para `/simulado`), que consome a API `/api/exam-attempts` (exame fictício de 25 questões, modos estudo e prova, sem regra de negócio na tela); só consome `shared/contracts` e fala com a API pelo proxy (`rewrites`) do Next
+- `apps/api` (NestJS 11): ZodValidationPipe, POST /api/draft-questions endpoint com validação Zod, o módulo `exam-attempt` (`/api/exam-attempts`: iniciar com certificação, tamanho e modo, ler, responder, confirmar, finalizar e resultado), o CLI de carga do banco geral (`dist/apps/api/load-bank.js`) e o módulo `certifications` (`/api/certifications`: lista e perfil de cada guia)
+- `apps/web` (Next.js 16, App Router, `--webpack`): tela do mentor `/rascunhos/novo` e tela do simulado `/simulado` (a raiz `/` redireciona para `/simulado`), que consome a API `/api/certifications` e `/api/exam-attempts` (certificação, tamanho do perfil e modo; questões sorteadas do banco geral; sem regra de negócio na tela); só consome `shared/contracts` e fala com a API pelo proxy (`rewrites`) do Next
 - **shared (kernel)**:
   - `libs/shared/domain`: EntityId, OrganizationId, Result, DomainError, Alternative, QuestionType, regras por tipo
   - `libs/shared/contracts`: Zod schemas (CreateDraftQuestionCommandSchema; geração por IA; simulado: `ExamProfileSchema`, `ExamQuestionSchema`, `ExamAnswersSchema`, `ExamModeSchema`, `ExamResultSchema` e, na Fatia 3, os contratos HTTP da tentativa em `exam-attempt-api.schema`; só estrutura)
@@ -81,24 +94,24 @@ restante de application/infra do `identity` ainda por fazer). Existe hoje:
   - `libs/import/application`: CreateDraftQuestionUseCase, ports (IdGenerator, DraftQuestionRepository)
   - `libs/import/infra`: CryptoIdGeneratorAdapter, PrismaDraftQuestionRepository, ImportInfraModule
 - **quiz context** (Fatia 3):
-  - `libs/quiz/domain`: `ExamProfile`, `QuestionFormat`, `ExamQuestion`, cotas, escala do tempo, pontuação e `ExamAttempt` (140 testes, sem `QuestionType`)
-  - `libs/quiz/application`: use cases `StartExamAttempt`, `GetExamAttempt`, `SelectAnswer`, `ConfirmAnswer`, `FinishExamAttempt`, `GetExamAttemptResult` e ports (repositório, fonte do exame, relógio, gerador de id, aluno da requisição)
-  - `libs/quiz/infra`: repositório em memória, exame fictício, UUID, relógio do sistema, aluno de demonstração (`DEMO_STUDENT_ID`) e `QuizInfraModule`
+  - `libs/quiz/domain`: `ExamProfile`, `QuestionFormat`, `ExamQuestion`, cotas, sorteio (`drawExamQuestionIds`), escala do tempo, pontuação, `ExamAttempt` e `GuideRouter` (sem `QuestionType`)
+  - `libs/quiz/application`: use cases `StartGeneralExam`, `LoadQuestionBank`, `GetExamAttempt`, `SelectAnswer`, `ConfirmAnswer`, `FinishExamAttempt`, `GetExamAttemptResult`, de guias e certificações, e ports (repositório das tentativas, banco de questões, questões vistas, aleatoriedade, relógio, gerador de id, aluno da requisição)
+  - `libs/quiz/infra`: repositório de tentativas em memória, `PrismaQuestionBank`, `InMemoryQuestionBank` (só testes), `AttemptHistorySeenQuestions`, aleatoriedade (`crypto`), UUID, relógio do sistema, aluno de demonstração (`DEMO_STUDENT_ID`), guias (parser, fonte em disco) e `QuizInfraModule`
 - **identity context** (Marco 2.6, novo):
   - `libs/identity/domain`: User, Organization, Membership, MembershipRole (23 testes, sem organizationId em User)
   - `libs/identity/application`: port `UserRepository` e `DuplicateEmailError` (use-cases/ ainda vazio)
   - `libs/identity/infra`: `PrismaUserRepository` (ainda não registrado no `IdentityInfraModule`, que segue vazio)
-- Prisma 7.10 com schema: models User, DraftQuestion (com alternativas compostas) e Alternative
-- Migrações criadas: 20261001231755_init, 20261109190000_create_users
+- Prisma 7.10 com schema: models User, DraftQuestion (com alternativas compostas), Alternative, QuestionBankQuestion e QuestionBankAlternative
+- Migrações criadas: 20261001231755_init, 20261109190000_create_users, 20261201120000_create_question_bank
 - ESLint: regras scope (shared, import, identity, api, web) e type (domain, application, infra, contracts)
-- 905 testes unitários, todos sem banco (shared-domain 26, shared-contracts 195, shared-prisma 5, import-domain 44, identity-domain 23, import-application 34, identity-infra 6, import-infra 112, quiz-domain 168, quiz-application 39, quiz-infra 92, api 50, web 111), medidos em 2026-12-01 na branch da Fatia 4; cobertura da Fatia 3 (medida em 2026-11-30) (statements/branches) de `quiz-domain` 98,1%/95,56%, `quiz-application` 98,78%/91,17%, `quiz-infra` 100%/93,75%, `shared-contracts` 100%/92,3%, `api` 100%/95,83% e `web` 96,09%/92,36%; `identity-infra` segue com 90,47% de statements e 83,33% de branches (medição de 2026-11-30)
-- CI (GitHub Actions) com o job **Integration (Postgres)**: service container `postgres:16` com credenciais descartáveis, `prisma migrate deploy` e `nx run-many -t test-integration`. O job não é obrigatório no ruleset `proteger-main`. O alvo `test-integration` tem padrões em `targetDefaults` do `nx.json` e hoje existe em `shared-prisma` (fumaça `SELECT 1`) e `import-infra`
+- 1035 testes unitários, todos sem banco (shared-domain 26, shared-contracts 205, shared-prisma 5, import-domain 44, identity-domain 23, import-application 34, identity-infra 6, import-infra 112, quiz-domain 185, quiz-application 81, quiz-infra 125, api 63, web 126), medidos em 2026-12-01 na branch da Fatia 5; cobertura (statements/branches) de `quiz-domain` 98,21%/93,23%, `quiz-application` 99,33%/95,65%, `quiz-infra` 99,42%/91,17%, `shared-contracts` 100%/92,3%, `api` 100%/96,87% e `web` 96,06%/92,41% (o CLI `apps/api/src/load-bank.ts` fica fora da cobertura, como o `main.ts`); `identity-infra` segue com 90,47% de statements e 83,33% de branches (medição de 2026-11-30). O teste de integração `PrismaQuestionBank` só roda no CI (job Integration), não está nessa contagem
+- CI (GitHub Actions) com o job **Integration (Postgres)**: service container `postgres:16` com credenciais descartáveis, `prisma migrate deploy` e `nx run-many -t test-integration`. O job não é obrigatório no ruleset `proteger-main`. O alvo `test-integration` tem padrões em `targetDefaults` do `nx.json` e hoje existe em `shared-prisma` (fumaça `SELECT 1`), `import-infra` e `quiz-infra` (`PrismaQuestionBank`, só prova no CI)
 - lint, test, build funcionando para todos os projetos
 - skill `bounded-context-scaffolder` criada (gera novo bounded context com estrutura + proteções)
 
 Não existe ainda:
 
-- Persistência das tentativas do quiz (Prisma), simulado do mentor, banco geral e sorteio (Fatia 4), autenticação do aluno (Marco 3.2)
+- Persistência das tentativas do quiz (Prisma), simulado do mentor, upload do banco geral pela tela (Fatia 6), autenticação do aluno (Marco 3.2)
 - `libs/course/domain`, `libs/course/application`, `libs/course/infra` (Etapa 3)
 - Restante das camadas application e infra do contexto `identity` (ports e adapters de Organization, Membership e Invitation — Etapa 3)
 - Prisma models `Organization`, `Membership` e `Invitation` (Etapa 3; o model `User` já existe)
@@ -106,7 +119,7 @@ Não existe ainda:
 - Autenticação/autorização (OAuth, JWT) — identity context isolado, sem login ainda
 - Importadores de PDF/DOCX (apenas texto estruturado em POST /api/draft-questions por enquanto)
 - Importação por modelo estruturado JSON/Markdown via port QuestionImporter (ver ADR-004), ainda não implementada
-- Quiz: criação e publicação pelo mentor (Etapa 3); a execução e o resultado do aluno existem só para o simulado geral fictício, em memória
+- Quiz: criação e publicação pelo mentor (Etapa 3); a execução e o resultado do aluno existem só para o simulado geral (sorteado do banco), com as tentativas em memória
 - Banco de dados real no ambiente de desenvolvimento (`DATABASE_URL` vem do ambiente: Codespaces Secrets no Codespace; nunca criar `.env` com o valor nem exportá-lo no terminal). No CI, o PostgreSQL existe só dentro do job Integration (Postgres)
 
 Fotografia de 2026-11-25, `main` no commit `ef5403e`, depois dos PRs #11 a #22. ADR-010 (IA gratuita e opcional na geração de rascunhos) está **aceito e implementado** (adaptadores `mock` e `groq`, SSE e tela do mentor); os achados do fechamento estão nos itens 14 a 18 do ADR (fallback do JSON final quebrado, `--webpack`, `usage` = gerações restantes, teto global provisório, qualidade das perguntas). O `package.json` tem um override de `effect` (`^3.22.1`, PR #17) por vulnerabilidade na dependência transitiva do Prisma; remover quando o Prisma 7.x trouxer o `effect` corrigido.
@@ -165,6 +178,13 @@ DEMO_STUDENT_ID=aluno-demo PORT=3333 npx nx serve api   # terminal 1
 npx nx dev web                                          # terminal 2 -> http://localhost:3000/simulado
 # Um terminal só (a API sobe em segundo plano; não use PORT no web, o dev dele usa a 3000):
 (DEMO_STUDENT_ID=aluno-demo PORT=3333 npx nx serve api &) ; npx nx dev web
+
+# Banco geral de questões (Fatia 5): aplicar a migration no banco do DATABASE_URL, validar e carregar questões (dry-run por padrão)
+npx prisma migrate deploy
+npx nx build api
+node dist/apps/api/load-bank.js dados-privados/questoes.json           # dry-run: valida e relata, não grava
+node dist/apps/api/load-bank.js dados-privados/questoes.json --apply   # grava (aprovação do admin)
+# Exemplo fictício completo (guia FIC-01 + 16 questões): ver docs/exemplos/banco-geral/README.md
 
 # Testes de integração (com banco PostgreSQL real; *.integration.spec.ts ficam fora do `test`)
 npx nx run-many -t test-integration      # todos os projetos com o alvo (é o que o CI roda)

@@ -24,9 +24,24 @@ interface FakeState {
   deadlineAt: number | null;
 }
 
+export interface FakeCertification {
+  readonly code: string;
+  readonly name: string;
+  readonly provider: string;
+  readonly sizes: readonly number[];
+}
+
+export const DEFAULT_CERTIFICATIONS: readonly FakeCertification[] = [{ code: 'EXEMPLO-FD', name: 'Certificação Fictícia', provider: 'Exemplo', sizes: [4] }];
+
 export interface FakeExamApi {
   readonly fetch: typeof fetch;
+  /** Chamadas a /api/exam-attempts (as de /api/certifications ficam em `certificationCalls`). */
   readonly calls: { method: string; path: string; body: unknown }[];
+  readonly certificationCalls: { method: string; path: string }[];
+  /** Faz a PRÓXIMA chamada a /api/certifications responder esse erro. */
+  failCertificationsNext(status: number, body?: unknown): void;
+  /** Domínios sem questões: o próximo início responde 409 com eles (como a API faz). */
+  shortages: { domainId: string; domainName: string; quota: number; available: number; missing: number }[] | null;
   /** Relógio do servidor, em ms. */
   now: number;
   /** Faz a PRÓXIMA chamada responder esse erro. */
@@ -35,13 +50,16 @@ export interface FakeExamApi {
   networkDownNext(): void;
 }
 
-export function createFakeExamApi(options: { durationMinutes?: number; passingScorePercent?: number; officialPassingScore?: string; provider?: string } = {}): FakeExamApi {
+export function createFakeExamApi(options: { durationMinutes?: number; passingScorePercent?: number; officialPassingScore?: string; provider?: string; certifications?: readonly FakeCertification[] } = {}): FakeExamApi {
+  const certifications = options.certifications ?? DEFAULT_CERTIFICATIONS;
+  let chosenCertification = certifications[0];
+  let certificationFailure: { status: number; body: unknown } | null = null;
   const durationMinutes = options.durationMinutes ?? 10;
   const cut = options.passingScorePercent ?? 50;
   let state: FakeState | null = null;
   let failure: { status: number; body: unknown } | null = null;
   let networkDown = false;
-  const api: FakeExamApi = { now: 1_700_000_000_000, calls: [], failNext: (status, body = { code: 'FAKE_ERROR', message: 'Erro simulado.' }) => (failure = { status, body }), networkDownNext: () => (networkDown = true), fetch: undefined as unknown as typeof fetch };
+  const api: FakeExamApi = { now: 1_700_000_000_000, calls: [], certificationCalls: [], shortages: null, failCertificationsNext: (status, body = { code: 'FAKE_ERROR', message: 'Erro simulado.' }) => (certificationFailure = { status, body }), failNext: (status, body = { code: 'FAKE_ERROR', message: 'Erro simulado.' }) => (failure = { status, body }), networkDownNext: () => (networkDown = true), fetch: undefined as unknown as typeof fetch };
 
   const progress = () => ({
     status: state?.finished ? 'FINISHED' : 'ANSWERING',
@@ -54,7 +72,7 @@ export function createFakeExamApi(options: { durationMinutes?: number; passingSc
   const view = () => ({
     attemptId: 'attempt-fake-1',
     mode: state?.mode,
-    certification: { provider: 'Exemplo', name: 'Certificação Fictícia', code: 'EXEMPLO-FD' },
+    certification: { provider: chosenCertification.provider, name: chosenCertification.name, code: chosenCertification.code },
     guideVersion: 'ficticia-1',
     durationMinutes,
     domains: Object.entries(DOMAIN_NAMES).map(([id, name]) => ({ id, name })),
@@ -93,8 +111,33 @@ export function createFakeExamApi(options: { durationMinutes?: number; passingSc
   };
   const reply = (status: number, body: unknown) => ({ ok: status >= 200 && status < 300, status, json: async () => body }) as unknown as Response;
 
+  const profileOf = (certification: FakeCertification) => ({
+    certification: { provider: certification.provider, name: certification.name, code: certification.code },
+    guideVersion: 'ficticia-1',
+    totalQuestions: Math.max(...certification.sizes),
+    examSizes: [...certification.sizes],
+    domains: Object.entries(DOMAIN_NAMES).map(([id, name]) => ({ id, name, description: `Descrição de ${name}`, weightPercent: 50 })),
+    questionTypes: [{ alternatives: 4, correct: 1 }, { alternatives: 5, correct: 2 }],
+    durationMinutes,
+    passingScorePercent: cut,
+  });
+
   (api as { fetch: typeof fetch }).fetch = (async (input: string, init: RequestInit = {}) => {
     const method = init.method ?? 'GET';
+    if (String(input).startsWith('/api/certifications')) {
+      const certificationPath = String(input).replace('/api/certifications', '') || '/';
+      api.certificationCalls.push({ method, path: certificationPath });
+      if (certificationFailure) {
+        const current = certificationFailure;
+        certificationFailure = null;
+        return reply(current.status, current.body);
+      }
+      if (certificationPath === '/') {
+        return reply(200, certifications.map(({ code, name, provider }) => ({ code, name, provider, guideVersion: 'ficticia-1' })));
+      }
+      const found = certifications.find((candidate) => candidate.code === decodeURIComponent(certificationPath.slice(1)));
+      return found ? reply(200, profileOf(found)) : reply(404, { code: 'CERTIFICATION_NOT_FOUND', message: 'No guide for the certification.' });
+    }
     const path = String(input).replace('/api/exam-attempts', '') || '/';
     const body = init.body ? JSON.parse(init.body as string) : undefined;
     api.calls.push({ method, path, body });
@@ -108,6 +151,10 @@ export function createFakeExamApi(options: { durationMinutes?: number; passingSc
       return reply(current.status, current.body);
     }
     if (method === 'POST' && path === '/') {
+      if (api.shortages) {
+        return reply(409, { code: 'INSUFFICIENT_DOMAIN_QUESTIONS', message: 'Not enough questions in the bank.', shortages: api.shortages });
+      }
+      chosenCertification = certifications.find((candidate) => candidate.code === body.certificationCode) ?? certifications[0];
       state = { mode: body.mode, answers: {}, confirmed: [], finished: false, finishedBy: null, deadlineAt: body.mode === 'EXAM' ? api.now + durationMinutes * 60_000 : null };
       return reply(201, view());
     }

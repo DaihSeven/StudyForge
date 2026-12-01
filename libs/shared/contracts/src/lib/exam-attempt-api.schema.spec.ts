@@ -7,7 +7,8 @@ import {
   ExamQuestionViewSchema,
   QuestionFeedbackSchema,
   SelectAnswerRequestSchema,
-  StartExamAttemptRequestSchema,
+  StartGeneralExamRequestSchema,
+  DomainShortageSchema,
 } from './exam-attempt-api.schema';
 
 const progress = { status: 'ANSWERING', answers: { q1: ['A'] }, confirmed: [], currentIndex: 0, deadlineAt: null, serverNow: 1_700_000_000_000 };
@@ -97,12 +98,6 @@ describe('AttemptProgressSchema e ExamAttemptViewSchema', () => {
 });
 
 describe('requisições', () => {
-  it('accepts the mode STUDY and EXAM, and rejects any other', () => {
-    expect(ok(StartExamAttemptRequestSchema, { mode: 'STUDY' })).toBe(true);
-    expect(ok(StartExamAttemptRequestSchema, { mode: 'EXAM' })).toBe(true);
-    expect(ok(StartExamAttemptRequestSchema, { mode: 'study' })).toBe(false);
-    expect(ok(StartExamAttemptRequestSchema, {})).toBe(false);
-  });
   it('requires a non-blank questionId and a single uppercase letter to select', () => {
     expect(SelectAnswerRequestSchema.parse({ questionId: 'q1', letter: 'B' })).toEqual({ questionId: 'q1', letter: 'B' });
     expect(ok(SelectAnswerRequestSchema, { questionId: ' ', letter: 'B' })).toBe(false);
@@ -157,5 +152,36 @@ describe('feedback e resultado', () => {
   });
   it('does not check arithmetic between fields (that is domain): correct above total still passes the contract', () => {
     expect(ok(ExamAttemptResultSchema, { ...result, correct: 30, total: 25 })).toBe(true);
+  });
+});
+
+describe('StartGeneralExamRequestSchema', () => {
+  const valid = { certificationCode: 'FIC-01', size: 25, mode: 'STUDY' };
+  it('accepts a certification code, an integer size and a mode', () => {
+    expect(StartGeneralExamRequestSchema.safeParse(valid).success).toBe(true);
+    expect(StartGeneralExamRequestSchema.safeParse({ ...valid, mode: 'EXAM' }).success).toBe(true);
+  });
+  it.each([
+    ['no certification', { ...valid, certificationCode: undefined }],
+    ['a blank certification', { ...valid, certificationCode: '  ' }],
+    ['no size', { ...valid, size: undefined }],
+    ['a size of 0', { ...valid, size: 0 }],
+    ['a fractional size', { ...valid, size: 2.5 }],
+    ['a size as text', { ...valid, size: '25' }],
+    ['an unknown mode', { ...valid, mode: 'PRACTICE' }],
+    ['no mode', { ...valid, mode: undefined }],
+  ])('rejects %s', (_name, body) => {
+    expect(StartGeneralExamRequestSchema.safeParse(body).success).toBe(false);
+  });
+});
+
+describe('DomainShortageSchema', () => {
+  const valid = { domainId: 'D1', domainName: 'Primeiro', quota: 8, available: 5, missing: 3 };
+  it('accepts a domain that falls short', () => {
+    expect(DomainShortageSchema.safeParse(valid).success).toBe(true);
+  });
+  it('rejects a shortage of 0 (it would not be a shortage) and negative numbers', () => {
+    expect(DomainShortageSchema.safeParse({ ...valid, missing: 0 }).success).toBe(false);
+    expect(DomainShortageSchema.safeParse({ ...valid, available: -1 }).success).toBe(false);
   });
 });

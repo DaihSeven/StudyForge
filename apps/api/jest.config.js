@@ -13,6 +13,8 @@ module.exports = {
     '!src/**/index.ts',
     '!src/**/*.module.ts',
     '!src/**/main.ts',
+    // CLI de carga do banco geral: só liga o contexto de DI ao runLoadBank (a lógica e o parsing são testados em quiz-infra e quiz-application)
+    '!src/load-bank.ts',
     '!src/**/dto/**',
     '!src/**/generated/**',
     '!src/**/*.d.ts'

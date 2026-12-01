@@ -1,0 +1,547 @@
+{
+  "questions": [
+    {
+      "id": "exemplo-d1-01",
+      "certificationCode": "FIC-01",
+      "domainId": "D1",
+      "type": {
+        "alternatives": 4,
+        "correct": 1
+      },
+      "statement": "Em qual estação do ano a Exemplândia celebra o Festival das Lanternas?",
+      "alternatives": [
+        {
+          "letter": "A",
+          "text": "Primavera",
+          "isCorrect": false
+        },
+        {
+          "letter": "B",
+          "text": "Verão",
+          "isCorrect": false
+        },
+        {
+          "letter": "C",
+          "text": "Outono",
+          "isCorrect": true
+        },
+        {
+          "letter": "D",
+          "text": "Inverno",
+          "isCorrect": false
+        }
+      ],
+      "explanation": "O calendário fictício da Exemplândia marca o Festival das Lanternas no outono."
+    },
+    {
+      "id": "exemplo-d1-02",
+      "certificationCode": "FIC-01",
+      "domainId": "D1",
+      "type": {
+        "alternatives": 4,
+        "correct": 1
+      },
+      "statement": "Quantos meses tem o calendário da Exemplândia?",
+      "alternatives": [
+        {
+          "letter": "A",
+          "text": "10",
+          "isCorrect": true
+        },
+        {
+          "letter": "B",
+          "text": "11",
+          "isCorrect": false
+        },
+        {
+          "letter": "C",
+          "text": "13",
+          "isCorrect": false
+        },
+        {
+          "letter": "D",
+          "text": "14",
+          "isCorrect": false
+        }
+      ],
+      "explanation": "Pelo costume inventado do reino, o ano tem dez meses."
+    },
+    {
+      "id": "exemplo-d1-03",
+      "certificationCode": "FIC-01",
+      "domainId": "D1",
+      "type": {
+        "alternatives": 4,
+        "correct": 1
+      },
+      "statement": "Qual é a capital da Exemplândia?",
+      "alternatives": [
+        {
+          "letter": "A",
+          "text": "Pedra Alta",
+          "isCorrect": true
+        },
+        {
+          "letter": "B",
+          "text": "Vale Verde",
+          "isCorrect": false
+        },
+        {
+          "letter": "C",
+          "text": "Porto Claro",
+          "isCorrect": false
+        },
+        {
+          "letter": "D",
+          "text": "Colina Azul",
+          "isCorrect": false
+        }
+      ],
+      "explanation": "No mapa fictício, a capital é Pedra Alta."
+    },
+    {
+      "id": "exemplo-d1-04",
+      "certificationCode": "FIC-01",
+      "domainId": "D1",
+      "type": {
+        "alternatives": 4,
+        "correct": 1
+      },
+      "statement": "Qual dos animais abaixo é o símbolo do reino?",
+      "alternatives": [
+        {
+          "letter": "A",
+          "text": "Coruja",
+          "isCorrect": true
+        },
+        {
+          "letter": "B",
+          "text": "Raposa",
+          "isCorrect": false
+        },
+        {
+          "letter": "C",
+          "text": "Cervo",
+          "isCorrect": false
+        },
+        {
+          "letter": "D",
+          "text": "Lobo",
+          "isCorrect": false
+        }
+      ],
+      "explanation": "A coruja representa a sabedoria no brasão fictício."
+    },
+    {
+      "id": "exemplo-d1-05",
+      "certificationCode": "FIC-01",
+      "domainId": "D1",
+      "type": {
+        "alternatives": 5,
+        "correct": 2
+      },
+      "statement": "Quais DUAS cores aparecem na bandeira da Exemplândia?",
+      "alternatives": [
+        {
+          "letter": "A",
+          "text": "Verde",
+          "isCorrect": true
+        },
+        {
+          "letter": "B",
+          "text": "Roxo",
+          "isCorrect": false
+        },
+        {
+          "letter": "C",
+          "text": "Dourado",
+          "isCorrect": true
+        },
+        {
+          "letter": "D",
+          "text": "Cinza",
+          "isCorrect": false
+        },
+        {
+          "letter": "E",
+          "text": "Laranja",
+          "isCorrect": false
+        }
+      ],
+      "explanation": "A bandeira inventada combina verde e dourado."
+    },
+    {
+      "id": "exemplo-d1-06",
+      "certificationCode": "FIC-01",
+      "domainId": "D1",
+      "type": {
+        "alternatives": 4,
+        "correct": 1
+      },
+      "statement": "Qual idioma é falado na corte da Exemplândia?",
+      "alternatives": [
+        {
+          "letter": "A",
+          "text": "Exemplês",
+          "isCorrect": true
+        },
+        {
+          "letter": "B",
+          "text": "Antigo",
+          "isCorrect": false
+        },
+        {
+          "letter": "C",
+          "text": "Rúnico",
+          "isCorrect": false
+        },
+        {
+          "letter": "D",
+          "text": "Comum",
+          "isCorrect": false
+        }
+      ],
+      "explanation": "Pela regra do exemplo, a corte fala Exemplês."
+    },
+    {
+      "id": "exemplo-d2-01",
+      "certificationCode": "FIC-01",
+      "domainId": "D2",
+      "type": {
+        "alternatives": 4,
+        "correct": 1
+      },
+      "statement": "Qual instrumento mede a temperatura na oficina real?",
+      "alternatives": [
+        {
+          "letter": "A",
+          "text": "Termoscópio",
+          "isCorrect": true
+        },
+        {
+          "letter": "B",
+          "text": "Clepsidra",
+          "isCorrect": false
+        },
+        {
+          "letter": "C",
+          "text": "Astrolábio",
+          "isCorrect": false
+        },
+        {
+          "letter": "D",
+          "text": "Balança",
+          "isCorrect": false
+        }
+      ],
+      "explanation": "O termoscópio é o medidor de temperatura do exemplo."
+    },
+    {
+      "id": "exemplo-d2-02",
+      "certificationCode": "FIC-01",
+      "domainId": "D2",
+      "type": {
+        "alternatives": 4,
+        "correct": 1
+      },
+      "statement": "Qual ferramenta marca as horas pela água?",
+      "alternatives": [
+        {
+          "letter": "A",
+          "text": "Clepsidra",
+          "isCorrect": true
+        },
+        {
+          "letter": "B",
+          "text": "Termoscópio",
+          "isCorrect": false
+        },
+        {
+          "letter": "C",
+          "text": "Compasso",
+          "isCorrect": false
+        },
+        {
+          "letter": "D",
+          "text": "Prumo",
+          "isCorrect": false
+        }
+      ],
+      "explanation": "A clepsidra mede o tempo com o fluxo da água."
+    },
+    {
+      "id": "exemplo-d2-03",
+      "certificationCode": "FIC-01",
+      "domainId": "D2",
+      "type": {
+        "alternatives": 4,
+        "correct": 1
+      },
+      "statement": "Qual instrumento ajuda a traçar círculos?",
+      "alternatives": [
+        {
+          "letter": "A",
+          "text": "Compasso",
+          "isCorrect": true
+        },
+        {
+          "letter": "B",
+          "text": "Balança",
+          "isCorrect": false
+        },
+        {
+          "letter": "C",
+          "text": "Prumo",
+          "isCorrect": false
+        },
+        {
+          "letter": "D",
+          "text": "Martelo",
+          "isCorrect": false
+        }
+      ],
+      "explanation": "O compasso traça círculos."
+    },
+    {
+      "id": "exemplo-d2-04",
+      "certificationCode": "FIC-01",
+      "domainId": "D2",
+      "type": {
+        "alternatives": 4,
+        "correct": 1
+      },
+      "statement": "Qual ferramenta confere se uma parede está na vertical?",
+      "alternatives": [
+        {
+          "letter": "A",
+          "text": "Prumo",
+          "isCorrect": true
+        },
+        {
+          "letter": "B",
+          "text": "Compasso",
+          "isCorrect": false
+        },
+        {
+          "letter": "C",
+          "text": "Clepsidra",
+          "isCorrect": false
+        },
+        {
+          "letter": "D",
+          "text": "Serrote",
+          "isCorrect": false
+        }
+      ],
+      "explanation": "O prumo indica a vertical."
+    },
+    {
+      "id": "exemplo-d2-05",
+      "certificationCode": "FIC-01",
+      "domainId": "D2",
+      "type": {
+        "alternatives": 5,
+        "correct": 2
+      },
+      "statement": "Quais DUAS ferramentas servem para cortar madeira?",
+      "alternatives": [
+        {
+          "letter": "A",
+          "text": "Serrote",
+          "isCorrect": true
+        },
+        {
+          "letter": "B",
+          "text": "Machado",
+          "isCorrect": true
+        },
+        {
+          "letter": "C",
+          "text": "Prumo",
+          "isCorrect": false
+        },
+        {
+          "letter": "D",
+          "text": "Balança",
+          "isCorrect": false
+        },
+        {
+          "letter": "E",
+          "text": "Clepsidra",
+          "isCorrect": false
+        }
+      ],
+      "explanation": "Serrote e machado cortam madeira."
+    },
+    {
+      "id": "exemplo-d2-06",
+      "certificationCode": "FIC-01",
+      "domainId": "D2",
+      "type": {
+        "alternatives": 4,
+        "correct": 1
+      },
+      "statement": "Qual instrumento compara pesos?",
+      "alternatives": [
+        {
+          "letter": "A",
+          "text": "Balança",
+          "isCorrect": true
+        },
+        {
+          "letter": "B",
+          "text": "Prumo",
+          "isCorrect": false
+        },
+        {
+          "letter": "C",
+          "text": "Compasso",
+          "isCorrect": false
+        },
+        {
+          "letter": "D",
+          "text": "Termoscópio",
+          "isCorrect": false
+        }
+      ],
+      "explanation": "A balança compara pesos."
+    },
+    {
+      "id": "exemplo-d3-01",
+      "certificationCode": "FIC-01",
+      "domainId": "D3",
+      "type": {
+        "alternatives": 4,
+        "correct": 1
+      },
+      "statement": "Quantos sinos tem a torre de alerta?",
+      "alternatives": [
+        {
+          "letter": "A",
+          "text": "Três",
+          "isCorrect": true
+        },
+        {
+          "letter": "B",
+          "text": "Cinco",
+          "isCorrect": false
+        },
+        {
+          "letter": "C",
+          "text": "Sete",
+          "isCorrect": false
+        },
+        {
+          "letter": "D",
+          "text": "Nove",
+          "isCorrect": false
+        }
+      ],
+      "explanation": "A torre fictícia tem três sinos."
+    },
+    {
+      "id": "exemplo-d3-02",
+      "certificationCode": "FIC-01",
+      "domainId": "D3",
+      "type": {
+        "alternatives": 4,
+        "correct": 1
+      },
+      "statement": "Qual sinal indica perigo iminente?",
+      "alternatives": [
+        {
+          "letter": "A",
+          "text": "Bandeira vermelha",
+          "isCorrect": true
+        },
+        {
+          "letter": "B",
+          "text": "Bandeira azul",
+          "isCorrect": false
+        },
+        {
+          "letter": "C",
+          "text": "Bandeira verde",
+          "isCorrect": false
+        },
+        {
+          "letter": "D",
+          "text": "Bandeira branca",
+          "isCorrect": false
+        }
+      ],
+      "explanation": "Pelo código do exemplo, a bandeira vermelha avisa perigo."
+    },
+    {
+      "id": "exemplo-d3-03",
+      "certificationCode": "FIC-01",
+      "domainId": "D3",
+      "type": {
+        "alternatives": 4,
+        "correct": 1
+      },
+      "statement": "Quem vigia a muralha durante a noite?",
+      "alternatives": [
+        {
+          "letter": "A",
+          "text": "A Guarda Coruja",
+          "isCorrect": true
+        },
+        {
+          "letter": "B",
+          "text": "A Guarda Sol",
+          "isCorrect": false
+        },
+        {
+          "letter": "C",
+          "text": "A Guarda Rio",
+          "isCorrect": false
+        },
+        {
+          "letter": "D",
+          "text": "A Guarda Vento",
+          "isCorrect": false
+        }
+      ],
+      "explanation": "A Guarda Coruja faz o turno da noite."
+    },
+    {
+      "id": "exemplo-d3-04",
+      "certificationCode": "FIC-01",
+      "domainId": "D3",
+      "type": {
+        "alternatives": 5,
+        "correct": 2
+      },
+      "statement": "Quais DUAS portas ficam fechadas ao anoitecer?",
+      "alternatives": [
+        {
+          "letter": "A",
+          "text": "Porta Norte",
+          "isCorrect": true
+        },
+        {
+          "letter": "B",
+          "text": "Porta Leste",
+          "isCorrect": false
+        },
+        {
+          "letter": "C",
+          "text": "Porta Sul",
+          "isCorrect": true
+        },
+        {
+          "letter": "D",
+          "text": "Porta Oeste",
+          "isCorrect": false
+        },
+        {
+          "letter": "E",
+          "text": "Porta do Jardim",
+          "isCorrect": false
+        }
+      ],
+      "explanation": "Norte e Sul fecham ao anoitecer no exemplo."
+    }
+  ]
+}

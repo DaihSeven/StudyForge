@@ -3,7 +3,7 @@ import { SimuladoScreen } from '../../components/simulado-screen';
 
 export const metadata = { title: 'Simulado — StudyForge' };
 
-/** Simulado: a tentativa vive na API (contexto quiz); o exame servido é FICTÍCIO até o banco geral (Fatia 4). */
+/** Simulado geral: a tentativa vive na API (contexto quiz), que sorteia as questões do banco geral pelo perfil da certificação escolhida. */
 export default function SimuladoPage() {
   return (
     <>

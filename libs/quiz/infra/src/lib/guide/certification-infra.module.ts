@@ -47,6 +47,6 @@ export function resolveGuidesDir(env: Readonly<Record<string, string | undefined
     ListCertificationsUseCase,
     GetCertificationProfileUseCase,
   ],
-  exports: [ListCertificationsUseCase, GetCertificationProfileUseCase],
+  exports: [GUIDE_ROUTER_TOKEN, ListCertificationsUseCase, GetCertificationProfileUseCase],
 })
 export class CertificationInfraModule {}

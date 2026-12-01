@@ -124,3 +124,13 @@ describe('ExamProfile', () => {
     expect(() => ExamProfile.create(profileProps({ domains: [] }))).not.toThrow();
   });
 });
+
+describe('ExamProfile.offersSize', () => {
+  const profile = ExamProfile.create(profileProps({ examSizes: [10, 25] })).getOrThrow();
+  it('is true only for the sizes listed in the profile', () => {
+    expect(profile.offersSize(10)).toBe(true);
+    expect(profile.offersSize(25)).toBe(true);
+    expect(profile.offersSize(11)).toBe(false);
+    expect(profile.offersSize(0)).toBe(false);
+  });
+});
