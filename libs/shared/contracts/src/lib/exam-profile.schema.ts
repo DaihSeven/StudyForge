@@ -37,6 +37,8 @@ export const ExamProfileSchema = z.object({
   durationMinutes: z.number().int().min(1),
   /** Nota de corte em percentual. A faixa 1..100 é regra de domínio. */
   passingScorePercent: z.number().int(),
+  /** Pontuação oficial de aprovação, texto livre do guia (ex.: "700 de 1.000"), mostrada ao lado da nota de corte em percentual. */
+  officialPassingScore: nonBlankText.optional(),
 });
 
 export type ExamQuestionType = z.infer<typeof ExamQuestionTypeSchema>;

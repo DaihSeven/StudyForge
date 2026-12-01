@@ -4,3 +4,6 @@ export * from './lib/exam-source/fictitious-exam.source';
 export * from './lib/runtime/demo-current-student.adapter';
 export * from './lib/runtime/system-exam-clock.adapter';
 export * from './lib/runtime/uuid-attempt-id-generator.adapter';
+export * from './lib/guide/markdown-guide.parser';
+export * from './lib/guide/file-system-guide.source';
+export * from './lib/guide/certification-infra.module';

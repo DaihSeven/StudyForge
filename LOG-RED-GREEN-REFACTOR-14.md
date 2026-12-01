@@ -103,3 +103,93 @@ Test Suites: 1 passed, 1 total
 Tests:       55 passed, 55 total
 ```
 
+## Ciclo 3 — contratos: `officialPassingScore` no perfil e `CertificationSummarySchema`
+
+RED do perfil contra o schema antigo (o campo novo é descartado); RED do resumo contra um esqueleto `z.object({})`.
+
+```
+$ npx nx test shared-contracts --skip-nx-cache --output-style=static -- exam-profile|certification   # RED
+  ● CertificationSummarySchema — item da lista de certificações › accepts a summary and returns it unchanged
+  ● CertificationSummarySchema — item da lista de certificações › requires code
+  ● CertificationSummarySchema — item da lista de certificações › requires provider
+  ● CertificationSummarySchema — item da lista de certificações › requires name
+  ● CertificationSummarySchema — item da lista de certificações › requires guideVersion
+  ● CertificationSummarySchema — item da lista de certificações › rejects blank texts
+  ● ExamProfileSchema — estrutura › keeps the optional official passing score (free text) when it is given
+  ● ExamProfileSchema — estrutura › rejects a blank or non-text official passing score
+Test Suites: 2 failed, 2 total
+Tests:       8 failed, 53 passed, 61 total
+```
+
+```
+$ npx nx test shared-contracts --skip-nx-cache --output-style=static -- exam-profile|certification   # GREEN
+Test Suites: 2 passed, 2 total
+Tests:       61 passed, 61 total
+```
+
+## Ciclo 4 — aplicação: carga dos guias (`LoadGuides`) e use cases de leitura
+
+Testados com fakes dos ports (sem disco, sem Nest).
+
+```
+$ npx nx test quiz-application --skip-nx-cache --output-style=static -- guides.use-cases   # RED
+  ● LoadGuidesUseCase — carga dos guias na subida › builds the router with every valid guide
+  ● LoadGuidesUseCase — carga dos guias na subida › loads an empty list of guides as an empty router (no guide delivered yet)
+  ● LoadGuidesUseCase — carga dos guias na subida › runs every profile through the domain validation: weights that do not add up to 100 fail with the file name
+  ● LoadGuidesUseCase — carga dos guias na subida › refuses a guide with weights above 100
+  ● LoadGuidesUseCase — carga dos guias na subida › refuses a guide with an exam size above the total
+  ● LoadGuidesUseCase — carga dos guias na subida › refuses a guide with a passing score of 0
+  ● LoadGuidesUseCase — carga dos guias na subida › refuses a guide with a repeated format
+  ● LoadGuidesUseCase — carga dos guias na subida › refuses a guide with a blank official passing score
+  ● LoadGuidesUseCase — carga dos guias na subida › passes the parser problems through, with file and line
+  ● LoadGuidesUseCase — carga dos guias na subida › collects the problems of ALL the files before failing, none hidden by the others
+  ● LoadGuidesUseCase — carga dos guias na subida › refuses two guides with the same certification code, naming both files
+  ● LoadGuidesUseCase — carga dos guias na subida › refuses a file whose name does not match the provider and the code inside it
+  ● LoadGuidesUseCase — carga dos guias na subida › the error message lists every problem as file:line [code] message, ready to show when the API refuses to start
+  ● ListCertificationsUseCase e GetCertificationProfileUseCase › lists a summary of every loaded guide in a stable order by code, valid for the contract
+  ● ListCertificationsUseCase e GetCertificationProfileUseCase › lists nothing when there are no guides
+  ● ListCertificationsUseCase e GetCertificationProfileUseCase › returns the full profile of the requested code, with the domain descriptions and the official passing score, valid for the contract
+  ● ListCertificationsUseCase e GetCertificationProfileUseCase › does not put officialPassingScore in the profile when the guide has none
+  ● ListCertificationsUseCase e GetCertificationProfileUseCase › answers CERTIFICATION_NOT_FOUND for an unknown code and INVALID_CERTIFICATION_CODE for a blank one
+  ● ListCertificationsUseCase e GetCertificationProfileUseCase › returns exactly the guide of the code, never mixing two guides
+Test Suites: 1 failed, 1 total
+Tests:       19 failed, 19 total
+```
+
+```
+$ npx nx test quiz-application --skip-nx-cache --output-style=static -- guides.use-cases   # GREEN
+Test Suites: 1 passed, 1 total
+Tests:       19 passed, 19 total
+```
+
+## Ciclo 5 — infra: `FileSystemGuideSource`, módulo de carga na subida e guias reais do repositório
+
+Pastas temporárias com guias fictícios. O módulo falha ao ser criado quando há guia inválido (é o que impede a API de subir).
+
+```
+$ npx nx test quiz-infra --skip-nx-cache --output-style=static -- guide/   # RED
+  ● FileSystemGuideSource › reads each guide (*.md) of the directory and parses it, in a stable order by file name
+  ● FileSystemGuideSource › ignores _modelo.md, README.md, other extensions and sub-directories (even one named *.md)
+  ● FileSystemGuideSource › takes *.MD in any case
+  ● FileSystemGuideSource › turns the problems of an invalid guide into an error entry with file and line, without stopping at the first file
+  ● FileSystemGuideSource › reads UTF-8 with accents
+  ● FileSystemGuideSource › an empty directory gives no entries
+  ● FileSystemGuideSource › fails with GuideDirectoryError (naming the path) when the directory does not exist
+  ● FileSystemGuideSource › turns an unreadable file into an UNREADABLE_FILE entry that names the file
+  ● CertificationInfraModule — carga na subida › loads the guides once and serves the list and the profile through the use cases
+  ● CertificationInfraModule — carga na subida › starts with an empty directory (no guide delivered yet) and lists nothing
+  ● CertificationInfraModule — carga na subida › REFUSES TO START when a guide is invalid, listing every problem of every file
+  ● CertificationInfraModule — carga na subida › REFUSES TO START when the weights do not add up to 100
+  ● CertificationInfraModule — carga na subida › REFUSES TO START when the guides directory does not exist
+  ● guias reais de docs/certificacoes › every real guide is valid (format, weights adding up to 100, descriptions, origins) and the file name matches provider and code
+  ● guias reais de docs/certificacoes › the template and the README are not loaded as guides
+Test Suites: 3 failed, 1 passed, 4 total
+Tests:       15 failed, 58 passed, 73 total
+```
+
+```
+$ npx nx test quiz-infra --skip-nx-cache --output-style=static -- guide/   # GREEN
+Test Suites: 4 passed, 4 total
+Tests:       73 passed, 73 total
+```
+

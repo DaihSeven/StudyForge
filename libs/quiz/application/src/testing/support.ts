@@ -1,9 +1,5 @@
 /** Fakes e dados FICTÍCIOS para os testes da aplicação (sem banco, sem Nest). Não entra no build da lib. */
-import {
-  ExamProfile,
-  ExamQuestion,
-  type ExamAttempt,
-} from '@studyforge/quiz/domain';
+import { ExamProfile, ExamQuestion, type ExamAttempt, type ExamProfileProps } from '@studyforge/quiz/domain';
 import type { EntityId } from '@studyforge/shared/domain';
 import type { AttemptIdGenerator } from '../lib/ports/attempt-id-generator.port';
 import type { CurrentStudent } from '../lib/ports/current-student.port';
@@ -101,3 +97,28 @@ export class InMemoryAttempts implements ExamAttemptRepository {
     return this.items.get(id.value) ?? null;
   }
 }
+
+/** Propriedades de perfil FICTÍCIAS para os testes dos guias (certificação "Exemplo"). */
+export function guideProps(code: string, provider = 'Exemplo', overrides: Partial<ExamProfileProps> = {}): ExamProfileProps {
+  return {
+    certification: { provider, name: `Certificação ${code}`, code },
+    guideVersion: 'ficticia-1',
+    totalQuestions: 65,
+    examSizes: [25, 65],
+    domains: [
+      { id: 'D1', name: 'Domínio 1', description: 'Descrição 1', weightPercent: 60 },
+      { id: 'D2', name: 'Domínio 2', description: 'Descrição 2', weightPercent: 40 },
+    ],
+    questionTypes: [
+      { alternatives: 4, correct: 1 },
+      { alternatives: 5, correct: 2 },
+    ],
+    durationMinutes: 90,
+    passingScorePercent: 70,
+    officialPassingScore: '700 de 1.000',
+    ...overrides,
+  };
+}
+
+/** O nome de arquivo que o roteador espera para um guia fictício. */
+export const guideFile = (code: string, provider = 'Exemplo') => `${provider.toLowerCase()}-${code.toLowerCase()}.md`;
