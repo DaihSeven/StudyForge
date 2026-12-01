@@ -5,7 +5,6 @@ import type { AttemptIdGenerator } from '../lib/ports/attempt-id-generator.port'
 import type { CurrentStudent } from '../lib/ports/current-student.port';
 import type { ExamAttemptRepository } from '../lib/ports/exam-attempt.repository';
 import type { ExamClock } from '../lib/ports/exam-clock.port';
-import type { ExamSource } from '../lib/ports/exam-source.port';
 import type { BankQuestion, QuestionBank } from '../lib/ports/question-bank.port';
 import type { SeenQuestions } from '../lib/ports/seen-questions.port';
 
@@ -77,14 +76,6 @@ export class FakeIds implements AttemptIdGenerator {
   generate(): string {
     this.n += 1;
     return `attempt-${this.n}`;
-  }
-}
-
-export class FakeSource implements ExamSource {
-  readonly profile = makeProfile();
-  readonly questions = makeQuestions(this.profile);
-  async loadGeneralExam() {
-    return { profile: this.profile, questions: this.questions };
   }
 }
 

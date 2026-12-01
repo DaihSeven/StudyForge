@@ -7,7 +7,6 @@ import {
   ExamQuestionViewSchema,
   QuestionFeedbackSchema,
   SelectAnswerRequestSchema,
-  StartExamAttemptRequestSchema,
   StartGeneralExamRequestSchema,
   DomainShortageSchema,
 } from './exam-attempt-api.schema';
@@ -99,12 +98,6 @@ describe('AttemptProgressSchema e ExamAttemptViewSchema', () => {
 });
 
 describe('requisições', () => {
-  it('accepts the mode STUDY and EXAM, and rejects any other', () => {
-    expect(ok(StartExamAttemptRequestSchema, { mode: 'STUDY' })).toBe(true);
-    expect(ok(StartExamAttemptRequestSchema, { mode: 'EXAM' })).toBe(true);
-    expect(ok(StartExamAttemptRequestSchema, { mode: 'study' })).toBe(false);
-    expect(ok(StartExamAttemptRequestSchema, {})).toBe(false);
-  });
   it('requires a non-blank questionId and a single uppercase letter to select', () => {
     expect(SelectAnswerRequestSchema.parse({ questionId: 'q1', letter: 'B' })).toEqual({ questionId: 'q1', letter: 'B' });
     expect(ok(SelectAnswerRequestSchema, { questionId: ' ', letter: 'B' })).toBe(false);
