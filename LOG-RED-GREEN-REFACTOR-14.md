@@ -193,3 +193,71 @@ Test Suites: 4 passed, 4 total
 Tests:       73 passed, 73 total
 ```
 
+## Ciclo 6 — API: `/api/certifications`, carga na subida e cópia dos guias no build
+
+Testes por HTTP real (porta efêmera) com guias fictícios em pasta temporária. O RED do empacotamento roda contra o webpack antigo (sem a cópia).
+
+```
+$ npx nx test api --skip-nx-cache --output-style=static -- certifications|guides-packaging   # RED
+  ● CertificationsController (HTTP, guias fictícios em pasta temporária) › GET /api/certifications lists the loaded guides in a stable order by code, valid for the contract
+  ● CertificationsController (HTTP, guias fictícios em pasta temporária) › GET /api/certifications is an empty list when there are no guides yet
+  ● CertificationsController (HTTP, guias fictícios em pasta temporária) › GET /api/certifications/:code returns the full profile of that guide, valid for ExamProfileSchema, with the domain descriptions and the official passing score
+  ● CertificationsController (HTTP, guias fictícios em pasta temporária) › finds the code in another case
+  ● CertificationsController (HTTP, guias fictícios em pasta temporária) › answers 404 CERTIFICATION_NOT_FOUND for a code with no guide, without file paths or guide text in the response
+  ● CertificationsController (HTTP, guias fictícios em pasta temporária) › treats the code ..%2F..%2Fetc%2Fpasswd as a plain key: 404, nothing from the disk
+  ● CertificationsController (HTTP, guias fictícios em pasta temporária) › treats the code %2e%2e%2f%2e%2e%2fsecret as a plain key: 404, nothing from the disk
+  ● CertificationsController (HTTP, guias fictícios em pasta temporária) › treats the code FIC-01%2F..%2FFIC-02 as a plain key: 404, nothing from the disk
+  ● CertificationsController (HTTP, guias fictícios em pasta temporária) › treats the code C%3A%5Cwindows as a plain key: 404, nothing from the disk
+  ● CertificationsController (HTTP, guias fictícios em pasta temporária) › answers 400 INVALID_CERTIFICATION_CODE for a code made only of spaces
+  ● empacotamento dos guias no build da API › copies docs/certificacoes/*.md to the guias/ folder of the build
+  ● empacotamento dos guias no build da API › does not copy the template nor the README
+  ● empacotamento dos guias no build da API › keeps copying the regular assets of the API
+Test Suites: 2 failed, 2 total
+Tests:       13 failed, 1 passed, 14 total
+```
+
+```
+$ npx nx test api --skip-nx-cache --output-style=static -- certifications|guides-packaging   # GREEN, tentativa 1: 1 falha, no spec de empacotamento (o plugin do webpack normaliza as entradas de assets para caminhos absolutos; o spec esperava a string original). O spec foi corrigido, a configuração não mudou
+  ● empacotamento dos guias no build da API › keeps copying the regular assets of the API
+Test Suites: 1 failed, 1 passed, 2 total
+Tests:       1 failed, 13 passed, 14 total
+```
+
+```
+$ npx nx test api --skip-nx-cache --output-style=static -- certifications|guides-packaging   # GREEN, tentativa 2
+Test Suites: 2 passed, 2 total
+Tests:       14 passed, 14 total
+```
+
+
+### Ciclo 6b — achado ao conferir o build real
+
+Depois do GREEN, rodei `npx nx build api` e olhei `dist/apps/api`: com `ignore: ["_modelo.md","README.md"]` e ZERO guias reais (hoje só há o modelo e o README), o `dist/apps/api/guias/` **nem é criado**, e a API se recusaria a subir (pasta ausente) até existir o primeiro guia. Decisão: copiar TODOS os `*.md` (o README sempre existe, então a pasta sempre é criada); o carregador já ignora `_modelo.md` e `README.md`. Teste do empacotamento ajustado primeiro (RED), depois a configuração.
+
+```
+$ npx nx test api --skip-nx-cache --output-style=static -- guides-packaging   # RED (6b)
+  ● empacotamento dos guias no build da API › copies the README too, so the guias/ folder ALWAYS exists in the build even with zero guides (the loader ignores README.md and _modelo.md)
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 2 passed, 3 total
+```
+
+```
+$ npx nx test api --skip-nx-cache --output-style=static -- guides-packaging   # GREEN (6b)
+Test Suites: 1 passed, 1 total
+Tests:       3 passed, 3 total
+```
+
+### Ciclo 6c — a API compilada de verdade (`dist/apps/api/main.js`), conferida à mão
+
+Guias FICTÍCIOS em pastas temporárias; `GUIDES_DIR` aponta para elas.
+
+```
+$ npx nx build api && ls dist/apps/api/guias            -> README.md  _modelo.md   (a pasta existe mesmo sem guia real)
+pasta padrão, zero guias reais        -> GET /api/certifications = []   + aviso no log: "Nenhum guia de certificação encontrado em .../dist/apps/api/guias"
+GUIDES_DIR com um guia fictício válido -> lista [{"code":"FIC-01","provider":"Exemplo",...}]; GET /api/certifications/fic-01 = perfil com os 4 domínios e
+                                          descrições, 70, "700 de 1.000", formatos 4/1 e 5/2; NAO-EXISTE = 404 CERTIFICATION_NOT_FOUND;
+                                          ..%2F..%2Fetc%2Fpasswd = 404 (só chave de busca, nada do disco)
+GUIDES_DIR com pesos somando 99        -> a API NÃO sobe: "GuideLoadFailedError: Invalid certification guide(s), 1 problem(s): exemplo-fic-01.md [INVALID_WEIGHTS_SUM] ... got 99."
+GUIDES_DIR inexistente                 -> a API NÃO sobe: "GuideDirectoryError: Cannot read the guides directory ..."
+```
+

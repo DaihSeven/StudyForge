@@ -15,7 +15,12 @@ module.exports = {
       compiler: 'tsc',
       main: './src/main.ts',
       tsConfig: './tsconfig.app.json',
-      assets: ["./src/assets"],
+      assets: [
+        "./src/assets",
+        // Guias de certificação: a API os lê de dist/apps/api/guias na subida (docs/ não vai para a produção). O README vai junto de propósito: garante que a
+        // pasta exista mesmo sem nenhum guia; o carregador ignora README.md e _modelo.md.
+        { input: "../../docs/certificacoes", glob: "*.md", output: "guias" },
+      ],
       optimization: false,
       outputHashing: 'none',
       generatePackageJson: true,
