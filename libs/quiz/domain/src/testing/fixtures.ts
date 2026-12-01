@@ -60,3 +60,14 @@ export function fullExamQuestions(profile: ExamProfile): ExamQuestion[] {
   }
   return questions;
 }
+
+/** Fonte de aleatoriedade FICTÍCIA e determinística (LCG) para os testes do sorteio: mesma semente, mesmo resultado. */
+export function seededRandom(seed: number): { next(): number } {
+  let state = seed >>> 0;
+  return {
+    next: () => {
+      state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+      return state / 4294967296;
+    },
+  };
+}
