@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useState, type Ref } from 'react';
 import type { CertificationSummary, ExamMode, StartGeneralExamRequest } from '@studyforge/shared/contracts';
+import { certificationAffiliationText } from '../lib/affiliation-text';
 import type { CertificationsClient } from '../lib/certifications-client';
 import { ModePicker } from './mode-picker';
 import styles from './simulado-screen.module.css';
@@ -69,6 +70,7 @@ export function ExamSetup({ client, busy, onStart, headingRef }: ExamSetupProps)
   }, [client, code]);
 
   const retry = useCallback(() => setAttempt((current) => current + 1), []);
+  const chosen = certifications.status === 'ready' ? certifications.data.find((certification) => certification.code === code) : undefined;
   const canStart = !busy && code !== null && size !== null;
 
   return (
@@ -133,6 +135,8 @@ export function ExamSetup({ client, busy, onStart, headingRef }: ExamSetupProps)
           </fieldset>
 
           <ModePicker mode={mode} onModeChange={setMode} />
+
+          {chosen && <p className={styles.note}>{certificationAffiliationText(chosen.provider, chosen.name)}</p>}
 
           <div className={styles.bar}>
             <button type="button" className={`${styles.primary} ${styles.bitcount}`} disabled={!canStart} onClick={() => canStart && onStart({ certificationCode: code, size, mode })}>
