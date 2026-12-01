@@ -175,7 +175,7 @@ describe('FinishExamAttemptUseCase e GetExamAttemptResultUseCase', () => {
     await mark(ctx, attemptId, 'q2', 'B', 'D');
     const result = (await ctx.finish.execute({ attemptId })).getOrThrow();
     expect(ExamAttemptResultSchema.safeParse(result).success).toBe(true);
-    expect(result).toMatchObject({ mode: 'EXAM', finishedBy: 'USER', correct: 2, total: 4, percent: 50, passed: true });
+    expect(result).toMatchObject({ mode: 'EXAM', finishedBy: 'USER', correct: 2, total: 4, percent: 50, passed: true, passingScorePercent: 50 });
     expect(result.review).toHaveLength(4);
     expect(result.review?.[0].explanation).toBe('EXPLICACAO-SECRETA-q1');
     expect(result.byDomain.map((d) => [d.domainId, d.correct, d.total])).toEqual([['D1', 2, 2], ['D2', 0, 2]]);
@@ -190,7 +190,7 @@ describe('FinishExamAttemptUseCase e GetExamAttemptResultUseCase', () => {
       (await ctx.confirm.execute({ attemptId, questionId: id })).getOrThrow();
     }
     const result = (await ctx.finish.execute({ attemptId })).getOrThrow();
-    expect(result).toMatchObject({ mode: 'STUDY', correct: 4, total: 4, percent: 100, passed: null, review: null });
+    expect(result).toMatchObject({ mode: 'STUDY', correct: 4, total: 4, percent: 100, passed: null, passingScorePercent: null, review: null });
   });
 
   it('the result is not available before the attempt is finished', async () => {

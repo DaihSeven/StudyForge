@@ -290,12 +290,34 @@ describe('SimuladoScreen — modo prova', () => {
 });
 
 describe('SimuladoScreen — resultado', () => {
+  it('shows the passing score that the SERVER sent, not a fixed one (85% here), next to the verdict', async () => {
+    api = createFakeExamApi({ durationMinutes: 10, passingScorePercent: 85 });
+    await start('Modo prova');
+    await press('Finalizar simulado');
+    await press('Confirmar envio');
+    expect(await screen.findByText('Não aprovado')).toBeTruthy();
+    expect(screen.getByText('Nota de corte: 85%.')).toBeTruthy();
+  });
+
+  it('shows the passing score also when the exam is sent automatically by timeout', async () => {
+    jest.useFakeTimers();
+    render(<SimuladoScreen fetchImpl={api.fetch} tickMs={1000} />);
+    await click(screen.getByRole('radio', { name: 'Modo prova' }));
+    await press('Iniciar simulado');
+    api.now += 10 * 60_000;
+    await act(async () => {
+      jest.advanceTimersByTime(10 * 60_000);
+    });
+    expect(await screen.findByText('Nota de corte: 50%.')).toBeTruthy();
+  });
+
   it('in study mode shows hits, percentage and the table by domain, with no pass/fail and no review list', async () => {
     await start('Modo estudo');
     await studyThrough(4);
     expect(await screen.findByRole('heading', { level: 2, name: 'Resultado' })).toBeTruthy();
     expect(screen.getByText('Você acertou 4 de 4 (100%).')).toBeTruthy();
     expect(screen.queryByText(/Aprovado|Não aprovado/)).toBeNull();
+    expect(screen.queryByText(/Nota de corte/)).toBeNull();
     expect(screen.queryByRole('heading', { level: 3, name: 'Revisão das questões' })).toBeNull();
     const table = screen.getByRole('table', { name: 'Resultado por domínio' });
     expect(within(table).getByRole('rowheader', { name: DOMAIN_NAMES.D1 })).toBeTruthy();
@@ -313,6 +335,7 @@ describe('SimuladoScreen — resultado', () => {
     await press('Finalizar simulado');
     await press('Confirmar envio');
     expect(await screen.findByText('Aprovado')).toBeTruthy();
+    expect(screen.getByText('Nota de corte: 50%.')).toBeTruthy();
     expect(screen.getByText('Você acertou 3 de 4 (75%).')).toBeTruthy();
     expect(screen.getByRole('heading', { level: 3, name: 'Revisão das questões' })).toBeTruthy();
     for (const q of FAKE_QUESTIONS) {
@@ -327,6 +350,7 @@ describe('SimuladoScreen — resultado', () => {
     await press('Finalizar simulado');
     await press('Confirmar envio');
     expect(await screen.findByText('Não aprovado')).toBeTruthy();
+    expect(screen.getByText('Nota de corte: 50%.')).toBeTruthy();
     expect(screen.getByText('Você acertou 0 de 4 (0%).')).toBeTruthy();
   });
 

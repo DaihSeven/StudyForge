@@ -169,7 +169,7 @@ describe('ExamAttempt — modo estudo', () => {
     expect(errorCode(attempt.finish(T0))).toBe('STUDY_INCOMPLETE');
     const full = studyThrough(start('STUDY'), 25);
     const outcome = full.finish(T0 + 5).getOrThrow().outcome().getOrThrow();
-    expect(outcome).toMatchObject({ mode: 'STUDY', passed: null, review: null, finishedBy: 'USER' });
+    expect(outcome).toMatchObject({ mode: 'STUDY', passed: null, passingScorePercent: null, review: null, finishedBy: 'USER' });
     expect(outcome.score).toMatchObject({ correct: 25, total: 25, percent: 100 });
     expect(outcome.score.byDomain).toHaveLength(4);
   });
@@ -198,11 +198,22 @@ describe('ExamAttempt — modo prova', () => {
       }
     }
     const outcome = attempt.finish(T0 + MIN).getOrThrow().outcome().getOrThrow();
-    expect(outcome).toMatchObject({ mode: 'EXAM', passed: true, finishedBy: 'USER' });
+    expect(outcome).toMatchObject({ mode: 'EXAM', passed: true, passingScorePercent: 70, finishedBy: 'USER' });
     expect(outcome.score.correct).toBe(18);
     expect(outcome.review).toHaveLength(25);
     expect(outcome.review?.[0]).toMatchObject({ questionId: ids[0], isCorrect: true, selectedLetters: ['A'], explanation: 'Porque A é a correta.' });
     expect(outcome.review?.[24]).toMatchObject({ isCorrect: false, selectedLetters: [] });
+  });
+
+  it('shows the passing score of the profile together with the verdict, also when the exam ends by TIMEOUT', () => {
+    const timedOut = start('EXAM').settle(T0 + 30 * MIN).outcome().getOrThrow();
+    expect(timedOut).toMatchObject({ passed: false, passingScorePercent: 70, finishedBy: 'TIMEOUT' });
+  });
+
+  it('shows the passing score of the profile in use (not a fixed number)', () => {
+    const strict = ExamProfile.create(profileProps({ passingScorePercent: 85 })).getOrThrow();
+    const outcome = start('EXAM', general, questions, strict).finish(T0).getOrThrow().outcome().getOrThrow();
+    expect(outcome).toMatchObject({ passingScorePercent: 85 });
   });
 
   it('fails with 17 of 25 against the 70% cut', () => {

@@ -60,12 +60,15 @@ export interface ReviewItem extends QuestionFeedback {
 
 /**
  * Resultado de uma tentativa finalizada (REGRAS_DO_PRODUTO, seções 9 e 10). No estudo: acertos e percentual, total e por domínio
- * (`passed` e `review` são nulos: o feedback já veio a cada resposta). Na prova: também aprovado ou não e todas as explicações.
+ * (`passed`, `passingScorePercent` e `review` são nulos: o feedback já veio a cada resposta). Na prova: também aprovado ou não, a nota de corte
+ * do perfil e todas as explicações.
  */
 export interface AttemptOutcome {
   readonly mode: ExamMode;
   readonly score: ExamScore;
   readonly passed: boolean | null;
+  /** Nota de corte do perfil, em percentual. Só na prova, junto com o veredito. */
+  readonly passingScorePercent: number | null;
   readonly review: readonly ReviewItem[] | null;
   readonly finishedBy: FinishedBy;
 }
@@ -234,6 +237,7 @@ export class ExamAttempt {
       mode: this.state.mode,
       score,
       passed: isExam ? score.passed : null,
+      passingScorePercent: isExam ? this.state.profile.props.passingScorePercent : null,
       review: isExam ? this.state.questions.map((question) => ({ ...feedbackOf(question, this.state.answers[question.props.id] ?? []), selectedLetters: this.state.answers[question.props.id] ?? [] })) : null,
       finishedBy: this.state.finishedBy,
     });

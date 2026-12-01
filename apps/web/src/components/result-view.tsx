@@ -9,7 +9,7 @@ interface ResultViewProps {
   readonly headingRef: Ref<HTMLHeadingElement>;
 }
 
-/** Mostra o resultado que o servidor calculou. Não pontua nada: acertos, percentual, aprovação e revisão vêm prontos. */
+/** Mostra o resultado que o servidor calculou. Não pontua nada: acertos, percentual, aprovação, nota de corte e revisão vêm prontos. */
 export function ResultView({ result, questions, onRestart, headingRef }: ResultViewProps) {
   const ids = useId();
   const timedOut = result.finishedBy === 'TIMEOUT';
@@ -22,6 +22,7 @@ export function ResultView({ result, questions, onRestart, headingRef }: ResultV
       {timedOut && <p className={styles.note}>O tempo acabou e o simulado foi enviado automaticamente.</p>}
       <p className={styles.summary}>{`Você acertou ${result.correct} de ${result.total} (${result.percent}%).`}</p>
       {result.passed !== null && <p className={result.passed ? styles.verdictPass : styles.verdictFail}>{result.passed ? 'Aprovado' : 'Não aprovado'}</p>}
+      {result.passed !== null && result.passingScorePercent !== null && <p className={styles.note}>{`Nota de corte: ${result.passingScorePercent}%.`}</p>}
 
       <table className={styles.table}>
         <caption>Resultado por domínio</caption>
