@@ -9,6 +9,7 @@ export * from './lib/ports/seen-questions.port';
 export * from './lib/ports/random-source.port';
 export * from './lib/use-cases/start-exam-attempt.use-case';
 export * from './lib/use-cases/start-general-exam.use-case';
+export * from './lib/use-cases/load-question-bank.use-case';
 export * from './lib/use-cases/get-exam-attempt.use-case';
 export * from './lib/use-cases/select-answer.use-case';
 export * from './lib/use-cases/confirm-answer.use-case';
