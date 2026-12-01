@@ -52,6 +52,16 @@ export const ExamAttemptViewSchema = z.object({
 });
 
 export const StartExamAttemptRequestSchema = z.object({ mode: ExamModeSchema });
+/** Início do simulado geral: a certificação, o tamanho (um dos tamanhos do perfil; quais, é regra de domínio) e o modo. */
+export const StartGeneralExamRequestSchema = z.object({ certificationCode: nonBlankText, size: z.number().int().min(1), mode: ExamModeSchema });
+/** Domínio sem questões suficientes no banco geral, como vai na resposta 409 de recusa. */
+export const DomainShortageSchema = z.object({
+  domainId: nonBlankText,
+  domainName: nonBlankText,
+  quota: z.number().int().min(0),
+  available: z.number().int().min(0),
+  missing: z.number().int().min(1),
+});
 export const SelectAnswerRequestSchema = z.object({ questionId: nonBlankText, letter });
 export const ConfirmAnswerRequestSchema = z.object({ questionId: nonBlankText });
 
@@ -94,6 +104,8 @@ export type ExamQuestionView = z.infer<typeof ExamQuestionViewSchema>;
 export type AttemptProgress = z.infer<typeof AttemptProgressSchema>;
 export type ExamAttemptView = z.infer<typeof ExamAttemptViewSchema>;
 export type StartExamAttemptRequest = z.infer<typeof StartExamAttemptRequestSchema>;
+export type StartGeneralExamRequest = z.infer<typeof StartGeneralExamRequestSchema>;
+export type DomainShortage = z.infer<typeof DomainShortageSchema>;
 export type SelectAnswerRequest = z.infer<typeof SelectAnswerRequestSchema>;
 export type ConfirmAnswerRequest = z.infer<typeof ConfirmAnswerRequestSchema>;
 export type QuestionFeedback = z.infer<typeof QuestionFeedbackSchema>;

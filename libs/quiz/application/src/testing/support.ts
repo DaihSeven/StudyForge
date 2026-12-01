@@ -1,11 +1,13 @@
 /** Fakes e dados FICTÍCIOS para os testes da aplicação (sem banco, sem Nest). Não entra no build da lib. */
-import { ExamProfile, ExamQuestion, type ExamAttempt, type ExamProfileProps } from '@studyforge/quiz/domain';
+import { ExamProfile, ExamQuestion, GuideRouter, type DrawCandidate, type ExamAttempt, type ExamProfileProps, type RandomSource } from '@studyforge/quiz/domain';
 import type { EntityId } from '@studyforge/shared/domain';
 import type { AttemptIdGenerator } from '../lib/ports/attempt-id-generator.port';
 import type { CurrentStudent } from '../lib/ports/current-student.port';
 import type { ExamAttemptRepository } from '../lib/ports/exam-attempt.repository';
 import type { ExamClock } from '../lib/ports/exam-clock.port';
 import type { ExamSource } from '../lib/ports/exam-source.port';
+import type { BankQuestion, QuestionBank } from '../lib/ports/question-bank.port';
+import type { SeenQuestions } from '../lib/ports/seen-questions.port';
 
 export const T0 = 1_000_000;
 export const MIN = 60_000;
@@ -96,6 +98,76 @@ export class InMemoryAttempts implements ExamAttemptRepository {
   async findById(id: EntityId): Promise<ExamAttempt | null> {
     return this.items.get(id.value) ?? null;
   }
+  async listByStudent(studentId: string): Promise<readonly ExamAttempt[]> {
+    return [...this.items.values()].filter((attempt) => attempt.state.owner.studentId.value === studentId);
+  }
+}
+
+/** Aleatoriedade FICTÍCIA e determinística (LCG): mesma semente, mesmo sorteio. */
+export function seededRandom(seed: number): RandomSource {
+  let state = seed >>> 0;
+  return {
+    next: () => {
+      state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+      return state / 4294967296;
+    },
+  };
+}
+
+/** Banco geral em memória para os testes da aplicação (a versão da infra é exercitada nos testes dela). */
+export class FakeBank implements QuestionBank {
+  readonly items = new Map<string, BankQuestion>();
+  constructor(questions: readonly BankQuestion[] = []) {
+    questions.forEach((question) => this.items.set(question.props.id, question));
+  }
+  async listApprovedCandidates(certificationCode: string, guideVersion: string): Promise<readonly DrawCandidate[]> {
+    return [...this.items.values()]
+      .filter((question) => question.props.certificationCode === certificationCode && question.guideVersion === guideVersion)
+      .map((question) => ({ id: question.props.id, domainId: question.props.domainId }));
+  }
+  async findByIds(ids: readonly string[]): Promise<readonly BankQuestion[]> {
+    return ids.flatMap((id) => this.items.get(id) ?? []);
+  }
+  saves = 0;
+  async saveMany(questions: readonly BankQuestion[]): Promise<void> {
+    this.saves += 1;
+    questions.forEach((question) => this.items.set(question.props.id, question));
+  }
+}
+
+/** "Visto" fixo por aluno, para os testes. */
+export class FakeSeen implements SeenQuestions {
+  readonly byStudent = new Map<string, Set<string>>();
+  async idsSeenBy(studentId: string): Promise<ReadonlySet<string>> {
+    return this.byStudent.get(studentId) ?? new Set();
+  }
+}
+
+/** Roteador com o guia do perfil FICTÍCIO `FIC-01` (arquivo `exemplo-fic-01.md`). */
+export function makeRouter(profile: ExamProfile = makeProfile()): GuideRouter {
+  return GuideRouter.create([{ fileName: 'exemplo-fic-01.md', profile }]).getOrThrow();
+}
+
+/** `perDomain` questões 3/1 (resposta A) e 4/2 (B e D) por domínio, `${domínio}-${n}`, com o enunciado e a explicação únicos. Versão do guia = a do perfil. */
+export function makeBankQuestions(profile: ExamProfile, perDomain: Record<string, number>): BankQuestion[] {
+  return Object.entries(perDomain).flatMap(([domainId, count]) =>
+    Array.from({ length: count }, (_, index) => {
+      const multiple = index % 2 === 1;
+      const id = `${domainId}-${index}`;
+      return {
+        guideVersion: profile.props.guideVersion,
+        props: {
+          id,
+          certificationCode: profile.props.certification.code,
+          domainId,
+          format: multiple ? { alternatives: 4, correct: 2 } : { alternatives: 3, correct: 1 },
+          statement: `Enunciado de ${id}?`,
+          alternatives: letters(multiple ? 4 : 3, multiple ? ['B', 'D'] : ['A']),
+          explanation: `EXPLICACAO-SECRETA-${id}`,
+        },
+      };
+    }),
+  );
 }
 
 /** Propriedades de perfil FICTÍCIAS para os testes dos guias (certificação "Exemplo"). */

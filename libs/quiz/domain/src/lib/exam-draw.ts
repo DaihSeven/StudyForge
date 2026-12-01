@@ -60,7 +60,7 @@ export function drawExamQuestionIds(
   seenIds: ReadonlySet<string>,
   random: RandomSource,
 ): Result<readonly string[], InvalidExamError> {
-  if (!profile.props.examSizes.includes(size)) {
+  if (!profile.offersSize(size)) {
     return err(new InvalidExamError('SIZE_NOT_OFFERED', `Size ${size} is not offered by this exam (${profile.props.examSizes.join(', ')}).`, { size }));
   }
   const quotas = computeDomainQuotas(profile.props.domains.map((domain) => ({ id: domain.id, weightPercent: domain.weightPercent })), size);
