@@ -1,5 +1,7 @@
 # Escopo do projeto final
 
+> **ARQUIVADO. Este documento não vale mais.** O StudyForge deixou de ser o projeto final do curso: as entregas de agente n8n com porte para LangChain ou Google ADK, o RAG e a apresentação dos 4 estágios de maturidade foram para outro projeto e **não serão implementadas aqui**. O texto abaixo é mantido só como histórico. A fonte de verdade é `docs/REGRAS_DO_PRODUTO.md`.
+
 Documento de escopo do StudyForge como projeto final do curso (Semanas 11 a 14). Cada afirmação de "já existe" aponta para um arquivo ou PR; o que não existe está marcado **a entregar**, sem resultado inventado. Fonte de verdade de produto: `README.md`; de regras de código: `CLAUDE.md`.
 
 ## 1. Objetivo

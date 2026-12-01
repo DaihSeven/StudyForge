@@ -1,5 +1,7 @@
 # ADR-006: Contexto `course` fora do MVP 1
 
+> **Nota (2026-12):** as referências a curso, semanas e entregas neste ADR são **históricas**. O StudyForge deixou de ser o projeto final do curso; o texto abaixo não foi reescrito.
+
 **Date:** 2026-11-10  
 **Status:** Accepted  
 **Decision Maker:** Responsável do projeto  

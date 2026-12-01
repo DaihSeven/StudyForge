@@ -39,7 +39,7 @@ docs/
   specs/                  S5 e Marco 3.1
   tasks/, rpi/, evidencias/
 .github/workflows/ci.yml
-README.md  CLAUDE.md  AGENT.md  DELIVERABLES.md  LOG-RED-GREEN-REFACTOR-{1..9}.md
+README.md  CLAUDE.md  AGENT.md  LOG-RED-GREEN-REFACTOR-{1..9}.md
 ```
 
 Projetos Nx (11): `api`, `web`, `shared-domain`, `shared-contracts`, `shared-prisma`, `import-domain`, `import-application`, `import-infra`, `identity-domain`, `identity-application`, `identity-infra`.
@@ -192,15 +192,13 @@ Estado: o run do PR #11 terminou com os 7 checks em sucesso. O `npm audit` de pr
 | Etapa 1 — Fundação documental | concluída |
 | Etapa 2 — Marcos 2.1 a 2.6 (monorepo, domínio, application, infra, API REST, contexto `identity` scaffoldado) | concluída |
 | Etapa 3 — Marco 3.1 (fechar `identity`) | **parcial**: `UserRepository` com `findById` (T1, PR #15), `findByEmail` e `save`, `PrismaUserRepository` (ainda não registrado no `IdentityInfraModule`), model e migration de `User`. Spec pronta; faltam T2 a T17. O CI já tem PostgreSQL para os cenários que precisam de banco (C09, C11, C12, C17). |
-| Semana 11 (camada de IA, ADR-010) | **concluída** (PRs #16 a #22): geração de rascunhos com `mock`/`groq`, SSE e tela do mentor. Ver README, "Semana 11: onde está cada requisito" |
+| Semana 11 (camada de IA, ADR-010) | **concluída** (PRs #16 a #22): geração de rascunhos com `mock`/`groq`, SSE e tela do mentor. Ver README, "IA na geração de rascunhos: onde está cada parte" |
 | Marco 3.2 | autenticação (Google OAuth) e fluxo de convite por link: planejado |
 | Marco 3.3 | importação por modelo estruturado (JSON e Markdown): planejado |
 | Marco 3.4 | contexto `quiz` (scaffold e domain): planejado |
 | Marco 3.5 | publicação (`DraftQuestion` aprovado vira `Question`): planejado |
 | Marco 3.6 | execução pelo aluno: planejado |
-| Etapa 4 | `course`, importers PDF/DOCX, banco por certificação (ADR-008), organização pessoal e moderação (ADR-007): **backlog pós-curso** (ver abaixo) |
-
-**Plano do curso (Semanas 11 a 14):** o plano acrescentou a camada de IA (ADR-010, aceito) ao escopo, e a Etapa 4 virou backlog pós-curso. Escopo, regras de corte e cronograma em `docs/escopo-projeto-final.md`.
+| Etapa 4 | `course`, importers PDF/DOCX, banco por certificação (ADR-008), organização pessoal e moderação (ADR-007): **backlog** |
 
 **Próximo passo:** responder as decisões em aberto do ADR-009 e da lista de tarefas (as que bloqueiam cada tarefa estão mapeadas no fim de `docs/tasks/marco-3-1-tarefas.md`) e implementar o Marco 3.1 na ordem T1 a T17 desse arquivo, a partir da T2 (a T1, `UserRepository.findById`, entrou no PR #15). O comentário de `organization.ts` e as contagens (T0) já foram feitos no PR #12.
 
@@ -226,7 +224,7 @@ Estado: o run do PR #11 terminou com os 7 checks em sucesso. O `npm audit` de pr
 
 - `marco-3-1-tarefas.md`: 18 tarefas ordenadas (T0 a T17), cada uma com objetivo, cenários C01–C29, arquivos esperados e critério de pronto. Marca as que precisam de banco (T16 e T17, só no CI). Substitui o checklist antigo `s6-identity-implementation-tasks.md`, que agora traz a marca "Substituído" no topo.
 
-Outros documentos: `DELIVERABLES.md` (histórico por semana), `LOG-RED-GREEN-REFACTOR-1` a `9` (`.md`), `TESTE-QUE-NAO-PROVA-NADA.md`, `docs/escopo-projeto-final.md`, `docs/rpi/`, `docs/evidencias/`.
+Outros documentos: `LOG-RED-GREEN-REFACTOR-1` a `9` (`.md`), `TESTE-QUE-NAO-PROVA-NADA.md`, `docs/arquivo/` (documentos do curso, arquivados e sem validade), `docs/rpi/`, `docs/evidencias/`.
 
 ## 10. Decisões em aberto mais relevantes
 

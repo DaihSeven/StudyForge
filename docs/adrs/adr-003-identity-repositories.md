@@ -1,5 +1,7 @@
 # ADR-003: Identity Repositories (FindByEmail, FindById, Save)
 
+> **Nota (2026-12):** as referências a curso, semanas e entregas neste ADR são **históricas**. O StudyForge deixou de ser o projeto final do curso; o texto abaixo não foi reescrito.
+
 **Date:** 2026-10-13  
 **Status:** Accepted  
 **Decision Maker:** Study Team (Mentor + AI)  
