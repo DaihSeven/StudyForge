@@ -1,5 +1,7 @@
 # StudyForge — Rastreamento de Atividades Entregáveis
 
+> **ARQUIVADO. Este documento não vale mais.** Era o rastreio das entregas semana a semana do curso, que deixou de ser o objetivo do StudyForge. O texto abaixo é mantido só como histórico e não é atualizado. O estado atual está no `AGENT.md` e as regras de produto em `docs/REGRAS_DO_PRODUTO.md`.
+
 Este arquivo documenta todas as atividades entregues semana a semana, incluindo spec, código, testes e localização.
 
 ---

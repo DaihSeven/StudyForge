@@ -237,7 +237,7 @@ Nenhuma no momento.
 
 ## Como ver a tela do mentor
 
-Tela `/rascunhos/novo` (Semana 11, PR 3): o mentor cola o texto, a API gera rascunhos e eles chegam um a um por SSE. A raiz `/` agora redireciona para `/simulado` (Fatia 1); esta tela continua em `/rascunhos/novo`. A API grava cada `DraftQuestion` no PostgreSQL (repositório Prisma), então ela **precisa de um `DATABASE_URL` com as migrations aplicadas**, mesmo com `AI_PROVIDER=mock` (sem rede nem chave). Os ids abaixo são de teste e **temporários até o Marco 3.2** (autenticação).
+Tela `/rascunhos/novo` (**legado até a Fatia 8**, não é o fluxo oficial do mentor de `docs/REGRAS_DO_PRODUTO.md`, seção 7.2): o mentor cola o texto, a API gera rascunhos e eles chegam um a um por SSE. A raiz `/` agora redireciona para `/simulado` (Fatia 1); esta tela continua em `/rascunhos/novo`. A API grava cada `DraftQuestion` no PostgreSQL (repositório Prisma), então ela **precisa de um `DATABASE_URL` com as migrations aplicadas**, mesmo com `AI_PROVIDER=mock` (sem rede nem chave). Os ids abaixo são de teste e **temporários até o Marco 3.2** (autenticação).
 
 **De onde vêm as variáveis.** No Codespace, `DATABASE_URL` e `GROQ_API_KEY` vêm dos **Codespaces Secrets**: o ambiente do terminal já as herda, e os processos filhos também. **Não crie `.env`, não copie o valor para arquivos e não exporte a string no terminal.** Fora do Codespace, use o mecanismo de segredos do seu ambiente (ver `.env.example`, sem valores reais). O web nunca recebe chave: só a API a lê.
 
@@ -259,24 +259,11 @@ No Codespace, abra a aba **Ports** (Portas), localize a **3000** ("Next.js (web)
 
 **Dica ao mentor:** cole **texto de estudo explicativo, não uma lista de tópicos**. Com lista de tópicos, o modelo tende a perguntar o que o texto "menciona"; com texto explicativo, gera perguntas conceituais (achado registrado no ADR-010, item 18).
 
-## Semana 11: onde está cada requisito
+## IA na geração de rascunhos: onde está cada parte
 
-| Requisito | Onde está | Como funciona |
+| Parte | Onde está | Como funciona |
 |---|---|---|
 | **System prompt** | `libs/import/infra/src/lib/groq/system-prompt.ts` (`buildSystemPrompt`, `buildUserMessage`) | Prompt de sistema montado para a quantidade e o tipo pedidos; o texto do mentor entra só como dado delimitado na mensagem do usuário, nunca no prompt de sistema. |
 | **Structured output (Zod)** | Schema: `libs/shared/contracts/src/lib/generated-draft-question.schema.ts`. Validação: `libs/import/application/src/lib/use-cases/generate-draft-questions.use-case.ts` | A Groq **não aceita `response_format` junto com `tools`**, então a requisição não envia `response_format` (`libs/import/infra/src/lib/groq/groq-question-draft-generator.adapter.ts`) e cada item da resposta é validado com Zod depois; itens inválidos vão para `rejected`. |
 | **Tool calling** | `libs/import/infra/src/lib/groq/validar-questao.tool.ts` e o laço em `groq-question-draft-generator.adapter.ts` | A tool `validar_questao` roda localmente (schema + regras do domínio) e devolve o erro ao modelo; **no máximo 2 rodadas de correção por questão** (`MAX_CORRECTION_ROUNDS`). Se o JSON final do modelo vier quebrado, o adaptador usa as questões já validadas pela tool (ADR-010, item 15). |
 | **Streaming** | API: `apps/api/src/modules/draft-question/generate-draft-questions.controller.ts`. Contrato dos eventos: `libs/shared/contracts/src/lib/generation-events.ts`. Cliente: `apps/web/src/lib/generate-drafts-client.ts` e `sse-parser.ts` | **SSE entre a API e o mentor, um evento por rascunho** (`draft`, `rejected`, `done`, `error`). O provedor é chamado **sem `stream`** (`stream: false`): o streaming do provedor está **adiado** e documentado no [ADR-010](docs/adrs/adr-010-ia-opcional-na-geracao-de-rascunhos.md), item 13. |
-
-## 📋 Documentação de Atividades
-
-Ver **[DELIVERABLES.md](./DELIVERABLES.md)** para histórico completo:
-- **Semanas 1 a 8 (S1–S8):** entregues ✅, exceto a Semana 7 (3 specs de quiz), que segue como está no DELIVERABLES.md (🔄 planejada)
-- **Marco 3.1:** parcial 🔄 (Semana 8)
-- **Marcos 3.2–3.6:** planejados ⏳
-
-Inclui:
-- Status de cada entregável
-- Localização de arquivos
-- Como testar
-- Commits relacionados

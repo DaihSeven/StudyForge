@@ -99,8 +99,6 @@ As duas entradas produzem rascunhos e passam pela **mesma validação contra o p
 - **Explicação curta:** questões geradas por IA trazem explicação breve (1 a 2 frases) justificando a alternativa correta, para economizar tokens.
 - **Orçamento:** cada mentor tem **8.000 tokens de saída por dia**. Na prática, isso permite cerca de um simulado por dia, com quantidade que varia conforme o nível da prova.
 - Cada questão gerada passa pela tool de validação contra o perfil. Itens inválidos são descartados e informados ao mentor.
-- Colar um texto de apoio é **opcional**, para direcionar as questões a um material específico.
-- A tela avisa para não colar dados pessoais de estudantes, pois o texto vai a um provedor externo (LGPD).
 
 **Referência de volume com 8.000 tokens de saída** (estimativa, em português)
 

@@ -130,7 +130,7 @@ O projeto é dividido em etapas incrementais definidas pelo usuário. Claude dev
    etapas") antes de gerar código ou estrutura de projeto.
 2. Não antecipar trabalho de etapas futuras (ex.: não implementar IA de extração
    ou publicação de quiz enquanto a etapa corrente é só o fluxo de importação
-   básica). Nota: a camada de IA (Semanas 11 a 13 do curso) foi incluída no
+   básica). Nota: a camada de IA foi incluída no
    escopo pelo ADR-010; a implementação só começa em PR próprio, depois de o
    ADR-010 ser aceito.
 3. Ao propor mudanças estruturais (nova lib, nova dependência entre libs, nova
