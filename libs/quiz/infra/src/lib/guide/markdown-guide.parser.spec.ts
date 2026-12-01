@@ -203,6 +203,30 @@ describe('parseGuideMarkdown — guia inválido (erros com arquivo e linha)', ()
       const text = edit(VALID_GUIDE, 'Descrição fictícia do primeiro domínio.\nSegunda linha da descrição.', '<Transcrever do guia oficial.>');
       expect(codesOf(text)).toContain('TEMPLATE_NOT_FILLED');
     });
+    it('the real template, once filled with FICTITIOUS values, is a valid guide (the template and the parser cannot drift apart)', () => {
+      const fs = jest.requireActual<typeof import('node:fs')>('node:fs');
+      const path = jest.requireActual<typeof import('node:path')>('node:path');
+      let text = fs.readFileSync(path.resolve(__dirname, '../../../../../../docs/certificacoes/_modelo.md'), 'utf8');
+      const fill = (from: string, to: string) => {
+        text = edit(text, from, to);
+      };
+      fill('| Provedor | | |', '| Provedor | Exemplo | guia oficial |');
+      fill('| Nome da certificação | | |', '| Nome da certificação | Certificação Fictícia | guia oficial |');
+      fill('| Código da prova | | |', '| Código da prova | FIC-01 | guia oficial |');
+      fill('| Versão do guia | | |', '| Versão do guia | ficticia-1 | guia oficial |');
+      fill('| Total de questões da prova | | |', '| Total de questões da prova | 65 | guia oficial |');
+      fill('| Tamanhos do simulado geral | | |', '| Tamanhos do simulado geral | 25, 65 | decisão da autora: tamanhos do produto |');
+      fill('| Tempo (minutos) | | |', '| Tempo (minutos) | 90 | guia oficial |');
+      fill('| Nota de corte (%) | | |', '| Nota de corte (%) | 70 | decisão da autora: conversão de 700 de 1.000 |');
+      fill('| Pontuação oficial de aprovação | | |', '| Pontuação oficial de aprovação | 700 de 1.000 | guia oficial |');
+      fill('| Nº de alternativas | Nº de corretas | Origem |\n| --- | --- | --- |\n| | | |', '| Nº de alternativas | Nº de corretas | Origem |\n| --- | --- | --- |\n| 4 | 1 | guia oficial |\n| 5 | 2 | decisão da autora: sem número exato no guia |');
+      fill('| Código | Nome | Peso (%) | Origem |\n| --- | --- | --- | --- |\n| | | | |', '| Código | Nome | Peso (%) | Origem |\n| --- | --- | --- | --- |\n| D1 | Primeiro | 60 | guia oficial |\n| D2 | Segundo | 40 | guia oficial |');
+      fill('### <Código do domínio>: <Nome do domínio>\n\n<Transcrever do guia oficial.>', '### D1: Primeiro\n\nTexto fictício 1.\n\n### D2: Segundo\n\nTexto fictício 2.');
+      const parsed = parse(text);
+      expect(parsed.isOk()).toBe(true);
+      expect(ExamProfile.create(parsed.getOrThrow().profile).isOk()).toBe(true);
+    });
+
     it('the real template file is refused as not filled', () => {
       const fs = jest.requireActual<typeof import('node:fs')>('node:fs');
       const path = jest.requireActual<typeof import('node:path')>('node:path');

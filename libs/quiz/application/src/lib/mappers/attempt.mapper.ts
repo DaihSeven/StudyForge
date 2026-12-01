@@ -43,6 +43,8 @@ export function toResult(outcome: AttemptOutcome): ExamAttemptResult {
     percent: outcome.score.percent,
     passed: outcome.passed,
     passingScorePercent: outcome.passingScorePercent,
+    officialPassingScore: outcome.officialPassingScore,
+    certificationProvider: outcome.certificationProvider,
     byDomain: outcome.score.byDomain.map((domain) => ({ ...domain })),
     review: outcome.review ? outcome.review.map((item) => ({ ...item, correctLetters: [...item.correctLetters], selectedLetters: [...item.selectedLetters] })) : null,
   };

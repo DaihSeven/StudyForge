@@ -1,5 +1,6 @@
 import { ExamAttemptResultSchema, ExamAttemptViewSchema, ConfirmAnswerResponseSchema } from '@studyforge/shared/contracts';
-import { FakeClock, FakeIds, FakeSource, FakeStudent, InMemoryAttempts, MIN, T0 } from '../../testing/support';
+import { ExamProfile } from '@studyforge/quiz/domain';
+import { FakeClock, FakeIds, FakeSource, FakeStudent, InMemoryAttempts, makeProfile, makeQuestions, MIN, T0 } from '../../testing/support';
 import { ConfirmAnswerUseCase } from './confirm-answer.use-case';
 import { FinishExamAttemptUseCase } from './finish-exam-attempt.use-case';
 import { GetExamAttemptResultUseCase } from './get-exam-attempt-result.use-case';
@@ -167,6 +168,20 @@ describe('ConfirmAnswerUseCase — feedback do estudo', () => {
   });
 });
 
+describe('resultado com a pontuação oficial do guia', () => {
+  it('passes the official passing score and the provider of the guide in the exam result, and not in the study result', async () => {
+    const ctx = setup();
+    const profile = ExamProfile.create({ ...makeProfile().props, officialPassingScore: '700 de 1.000' }).getOrThrow();
+    const source = { loadGeneralExam: async () => ({ profile, questions: makeQuestions(profile) }) };
+    const start = new StartExamAttemptUseCase(source, ctx.repository, new FakeIds(), ctx.clock, ctx.student);
+    const exam = (await start.execute({ mode: 'EXAM' })).getOrThrow();
+    const result = (await ctx.finish.execute({ attemptId: exam.attemptId })).getOrThrow();
+    expect(result).toMatchObject({ passingScorePercent: 50, officialPassingScore: '700 de 1.000', certificationProvider: 'Exemplo' });
+    const study = (await start.execute({ mode: 'STUDY' })).getOrThrow();
+    expect(study.attemptId).not.toBe(exam.attemptId);
+  });
+});
+
 describe('FinishExamAttemptUseCase e GetExamAttemptResultUseCase', () => {
   it('finishes an exam and returns pass/fail and every explanation, valid for the contract', async () => {
     const ctx = setup();
@@ -175,7 +190,7 @@ describe('FinishExamAttemptUseCase e GetExamAttemptResultUseCase', () => {
     await mark(ctx, attemptId, 'q2', 'B', 'D');
     const result = (await ctx.finish.execute({ attemptId })).getOrThrow();
     expect(ExamAttemptResultSchema.safeParse(result).success).toBe(true);
-    expect(result).toMatchObject({ mode: 'EXAM', finishedBy: 'USER', correct: 2, total: 4, percent: 50, passed: true, passingScorePercent: 50 });
+    expect(result).toMatchObject({ mode: 'EXAM', finishedBy: 'USER', correct: 2, total: 4, percent: 50, passed: true, passingScorePercent: 50, officialPassingScore: null, certificationProvider: 'Exemplo' });
     expect(result.review).toHaveLength(4);
     expect(result.review?.[0].explanation).toBe('EXPLICACAO-SECRETA-q1');
     expect(result.byDomain.map((d) => [d.domainId, d.correct, d.total])).toEqual([['D1', 2, 2], ['D2', 0, 2]]);
@@ -190,7 +205,7 @@ describe('FinishExamAttemptUseCase e GetExamAttemptResultUseCase', () => {
       (await ctx.confirm.execute({ attemptId, questionId: id })).getOrThrow();
     }
     const result = (await ctx.finish.execute({ attemptId })).getOrThrow();
-    expect(result).toMatchObject({ mode: 'STUDY', correct: 4, total: 4, percent: 100, passed: null, passingScorePercent: null, review: null });
+    expect(result).toMatchObject({ mode: 'STUDY', correct: 4, total: 4, percent: 100, passed: null, passingScorePercent: null, officialPassingScore: null, certificationProvider: null, review: null });
   });
 
   it('the result is not available before the attempt is finished', async () => {

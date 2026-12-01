@@ -11,7 +11,7 @@ const view = {
   questions: [{ id: 'q1', domainId: 'D1', format: { alternatives: 2, correct: 1 }, statement: 'E?', alternatives: [{ letter: 'A', text: 'a' }, { letter: 'B', text: 'b' }] }],
   progress,
 };
-const result = { mode: 'EXAM', finishedBy: 'USER', correct: 0, total: 1, percent: 0, passed: false, passingScorePercent: 70, byDomain: [], review: [] };
+const result = { mode: 'EXAM', finishedBy: 'USER', correct: 0, total: 1, percent: 0, passed: false, passingScorePercent: 70, officialPassingScore: '700 de 1.000', certificationProvider: 'Exemplo', byDomain: [], review: [] };
 
 function fakeFetch(status: number, body: unknown) {
   const calls: { url: string; init: RequestInit }[] = [];

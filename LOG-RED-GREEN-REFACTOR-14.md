@@ -261,3 +261,106 @@ GUIDES_DIR com pesos somando 99        -> a API NÃO sobe: "GuideLoadFailedError
 GUIDES_DIR inexistente                 -> a API NÃO sobe: "GuideDirectoryError: Cannot read the guides directory ..."
 ```
 
+## Ciclo 7 — resultado da prova: pontuação oficial e provedor vindos do guia (domínio, contrato, aplicação, API e tela)
+
+D3: ao lado da nota de corte em percentual aparece a pontuação oficial do guia (texto livre) e o nome do provedor, que vem do guia, nunca fixo. No estudo os dois campos são nulos, como o veredito.
+
+```
+$ npx nx test quiz-domain --skip-nx-cache --output-style=static -- exam-attempt   # RED (domínio; o tipo ganhou os campos, o valor ainda é nulo)
+  ● ExamAttempt — modo prova › shows the official passing score and the provider of the guide next to the passing score, in the exam mode
+  ● ExamAttempt — modo prova › has no official passing score when the guide did not give one, but still names the provider
+Test Suites: 1 failed, 1 total
+Tests:       2 failed, 33 passed, 35 total
+```
+
+```
+$ npx nx test shared-contracts --skip-nx-cache --output-style=static -- exam-attempt-api   # RED (contrato)
+  ● feedback e resultado › accepts an exam result with pass/fail and the review
+  ● feedback e resultado › requires officialPassingScore and certificationProvider (free text or null, never missing nor blank)
+Test Suites: 1 failed, 1 total
+Tests:       2 failed, 19 passed, 21 total
+```
+
+```
+$ npx nx test quiz-domain --skip-nx-cache --output-style=static -- exam-attempt   # GREEN (domínio)
+Test Suites: 1 passed, 1 total
+Tests:       35 passed, 35 total
+```
+
+```
+$ npx nx test shared-contracts --skip-nx-cache --output-style=static -- exam-attempt-api   # GREEN (contrato)
+Test Suites: 1 passed, 1 total
+Tests:       21 passed, 21 total
+```
+
+```
+$ npx nx test quiz-application --skip-nx-cache --output-style=static -- use-cases   # GREEN (aplicação: o mapper passa os campos; testes ajustados)
+Test Suites: 2 passed, 2 total
+Tests:       38 passed, 38 total
+```
+
+```
+$ npx nx test api --skip-nx-cache --output-style=static -- exam-attempt   # GREEN (API por HTTP, exame fictício sem pontuação oficial)
+Test Suites: 1 passed, 1 total
+Tests:       10 passed, 10 total
+```
+
+```
+$ npx nx test web --skip-nx-cache --output-style=static -- simulado-screen|exam-attempt-client   # RED
+  ● SimuladoScreen — resultado › shows the official passing score of the guide and the provider next to the passing score in percent (everything from the server)
+  ● SimuladoScreen — resultado › takes the provider name from the server, nothing fixed in the screen (another provider, another text)
+Test Suites: 1 failed, 1 passed, 2 total
+Tests:       2 failed, 42 passed, 44 total
+```
+
+```
+$ npx nx test web --skip-nx-cache --output-style=static -- simulado-screen|exam-attempt-client   # GREEN
+Test Suites: 2 passed, 2 total
+Tests:       44 passed, 44 total
+```
+
+```
+$ npx nx test web --skip-nx-cache --output-style=static -- simulado-screen   # GREEN (frase simplificada: a origem monta 'pontuação oficial de <provedor>')
+Test Suites: 1 passed, 1 total
+Tests:       35 passed, 35 total
+```
+
+```
+$ npx nx test quiz-application --skip-nx-cache --output-style=static -- use-cases   # GREEN (teste de regressão com a pontuação oficial do guia)
+Test Suites: 2 passed, 2 total
+Tests:       39 passed, 39 total
+```
+
+```
+$ npx nx test quiz-infra --skip-nx-cache --output-style=static -- markdown-guide|real-guides   # GREEN (novo _modelo.md: continua recusado como 'não preenchido', e os guias reais, hoje zero, passam)
+Test Suites: 2 passed, 2 total
+Tests:       58 passed, 58 total
+```
+
+
+### Ciclo 7b — guarda contra desvio entre o `_modelo.md` e o parser
+
+Teste novo: o `_modelo.md` real, preenchido com valores FICTÍCIOS, passa pelo parser e por `ExamProfile.create`. Se alguém mudar o modelo ou o parser sem o outro, este teste quebra.
+
+```
+$ npx nx test quiz-infra --skip-nx-cache --output-style=static -- markdown-guide   # GREEN (já nasce verde: o parser e o modelo foram escritos de acordo; o teste é uma guarda, não um RED)
+Test Suites: 1 passed, 1 total
+Tests:       56 passed, 56 total
+```
+
+## Fechamento — verificação (2026-12-01)
+
+```
+$ npx nx run-many -t lint --skip-nx-cache        # 14 projetos, 0 erros
+$ npx nx run-many -t typecheck --skip-nx-cache   # 14 projetos
+$ npx nx run-many -t test --skip-nx-cache        # 14 projetos, 905 testes
+$ npx nx run-many -t build --skip-nx-cache       # 14 projetos
+$ npm run test:cov                               # o do CI; limiares de 80% respeitados (exit 0)
+  Testes: shared-domain 26, shared-contracts 195, shared-prisma 5, import-domain 44, identity-domain 23, import-application 34, identity-infra 6, import-infra 112,
+          quiz-domain 168, quiz-application 39, quiz-infra 92, api 50, web 111
+```
+
+Cada alvo rodou separado (rodar lint, typecheck, test e build juntos no mesmo comando dá uma corrida conhecida entre `web:typecheck` e `web:build`).
+
+Fora do escopo desta fatia: o simulado fictício de `/simulado` continua com o JSON fictício (a fonte dele troca na fatia do banco geral); `QuestionType`, import, contratos de IA e
+Prisma ficam como estão até a Fatia 3b; nenhuma regra do `REGRAS_DO_PRODUTO.md` foi alterada; nenhum dado do CLF-C02 aparece em teste, fixture ou documento.

@@ -9,6 +9,19 @@ interface ResultViewProps {
   readonly headingRef: Ref<HTMLHeadingElement>;
 }
 
+/**
+ * "Nota de corte: 70%." e, quando o guia traz a pontuação oficial, "(baseada na pontuação oficial de <provedor>: 700 de 1.000)".
+ * Tudo vem do servidor (percentual, texto da pontuação e nome do provedor); a tela só monta a frase.
+ */
+export function passingScoreText(result: Pick<ExamAttemptResult, 'passingScorePercent' | 'officialPassingScore' | 'certificationProvider'>): string {
+  const base = `Nota de corte: ${result.passingScorePercent}%`;
+  if (result.officialPassingScore === null) {
+    return `${base}.`;
+  }
+  const origin = result.certificationProvider === null ? 'pontuação oficial' : `pontuação oficial de ${result.certificationProvider}`;
+  return `${base} (baseada na ${origin}: ${result.officialPassingScore}).`;
+}
+
 /** Mostra o resultado que o servidor calculou. Não pontua nada: acertos, percentual, aprovação, nota de corte e revisão vêm prontos. */
 export function ResultView({ result, questions, onRestart, headingRef }: ResultViewProps) {
   const ids = useId();
@@ -22,7 +35,7 @@ export function ResultView({ result, questions, onRestart, headingRef }: ResultV
       {timedOut && <p className={styles.note}>O tempo acabou e o simulado foi enviado automaticamente.</p>}
       <p className={styles.summary}>{`Você acertou ${result.correct} de ${result.total} (${result.percent}%).`}</p>
       {result.passed !== null && <p className={result.passed ? styles.verdictPass : styles.verdictFail}>{result.passed ? 'Aprovado' : 'Não aprovado'}</p>}
-      {result.passed !== null && result.passingScorePercent !== null && <p className={styles.note}>{`Nota de corte: ${result.passingScorePercent}%.`}</p>}
+      {result.passed !== null && result.passingScorePercent !== null && <p className={styles.note}>{passingScoreText(result)}</p>}
 
       <table className={styles.table}>
         <caption>Resultado por domínio</caption>

@@ -82,6 +82,9 @@ export const ExamAttemptResultSchema = z.object({
   passed: z.boolean().nullable(),
   /** Nota de corte da prova, em percentual, mostrada junto com o veredito. Nula no estudo. A faixa 1..100 é regra de domínio. */
   passingScorePercent: z.number().int().min(0).max(100).nullable(),
+  /** Pontuação oficial de aprovação do guia (texto livre, ex.: "700 de 1.000") e o nome do provedor, mostrados ao lado da nota de corte. Nulos no estudo; a pontuação também quando o guia não a traz. */
+  officialPassingScore: nonBlankText.nullable(),
+  certificationProvider: nonBlankText.nullable(),
   byDomain: z.array(ExamDomainResultSchema),
   review: z.array(ReviewItemSchema).nullable(),
 });
