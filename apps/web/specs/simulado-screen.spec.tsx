@@ -124,6 +124,23 @@ describe('SimuladoScreen — certificação e tamanho (banco geral)', () => {
     expect(api.certificationCalls.map((c) => c.path)).toEqual(['/', '/FIC-A', '/FIC-B']);
   });
 
+  it('says that StudyForge is not affiliated with the provider of the chosen certification, taken from the API and changing with the choice', async () => {
+    api = createFakeExamApi({ certifications: twoCertifications });
+    await renderScreen();
+    await screen.findByRole('radio', { name: '5 questões' });
+    expect(screen.getByText('O StudyForge não é afiliado a Exemplo. Fictícia A é uma certificação de Exemplo.')).toBeTruthy();
+    await click(screen.getByRole('radio', { name: 'Fictícia B (FIC-B)' }));
+    expect(await screen.findByText('O StudyForge não é afiliado a Outro. Fictícia B é uma certificação de Outro.')).toBeTruthy();
+    expect(screen.queryByText(/Fictícia A é uma certificação/)).toBeNull();
+  });
+
+  it('shows no per-certification notice while there is no certification (the global footer still covers it)', async () => {
+    api = createFakeExamApi({ certifications: [] });
+    await renderScreen();
+    await screen.findByText(/Nenhuma certificação está disponível ainda/);
+    expect(document.body.textContent).not.toContain('não é afiliado');
+  });
+
   it('sends the chosen certification and size, not the defaults', async () => {
     api = createFakeExamApi({ certifications: twoCertifications });
     await renderScreen();
