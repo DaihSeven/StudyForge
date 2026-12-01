@@ -225,7 +225,7 @@ Estado: o run do PR #11 terminou com os 7 checks em sucesso. O `npm audit` de pr
 
 - `marco-3-1-tarefas.md`: 18 tarefas ordenadas (T0 a T17), cada uma com objetivo, cenários C01–C29, arquivos esperados e critério de pronto. Marca as que precisam de banco (T16 e T17, só no CI). Substitui o checklist antigo `s6-identity-implementation-tasks.md`, que agora traz a marca "Substituído" no topo.
 
-Outros documentos: `docs/logs/LOG-RED-GREEN-REFACTOR-1` a `14` (`.md`), `TESTE-QUE-NAO-PROVA-NADA.md`, `docs/arquivo/` (documentos do curso, arquivados e sem validade), `docs/rpi/`, `docs/evidencias/`.
+Outros documentos: `docs/logs/LOG-RED-GREEN-REFACTOR-1` a `14` (`.md`), `docs/logs/TESTE-QUE-NAO-PROVA-NADA.md`, `docs/arquivo/` (documentos do curso, arquivados e sem validade), `docs/rpi/`, `docs/evidencias/`.
 
 ## 10. Decisões em aberto mais relevantes
 

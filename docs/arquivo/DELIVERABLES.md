@@ -302,7 +302,7 @@ Os 3 cenários de `docs/specs/s5-identity-repositories.md` viraram um teste cada
 
 ### Teste que não prova nada
 
-[TESTE-QUE-NAO-PROVA-NADA.md](TESTE-QUE-NAO-PROVA-NADA.md): `PrismaService` › "builds a client without connecting when DATABASE_URL is set", escrito nesta mesma semana. É o padrão 3 (cobertura alta sem valor). Com o construtor ignorando a `DATABASE_URL` e apontando para outro banco, os 5 testes ficavam verdes e a cobertura seguia em 100%. Corrigido em `629a0a7`; agora a mesma quebra derruba o teste.
+[TESTE-QUE-NAO-PROVA-NADA.md](../logs/TESTE-QUE-NAO-PROVA-NADA.md): `PrismaService` › "builds a client without connecting when DATABASE_URL is set", escrito nesta mesma semana. É o padrão 3 (cobertura alta sem valor). Com o construtor ignorando a `DATABASE_URL` e apontando para outro banco, os 5 testes ficavam verdes e a cobertura seguia em 100%. Corrigido em `629a0a7`; agora a mesma quebra derruba o teste.
 
 ### Parágrafo para o dono do negócio
 
