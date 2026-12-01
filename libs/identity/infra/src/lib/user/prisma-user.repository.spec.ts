@@ -96,7 +96,7 @@ describe('S5 — identity repositories', () => {
     await expect(saving).rejects.toThrow('Email already in use');
     // And nenhuma alteração é feita no banco: sem PostgreSQL no CI, isso não é verificável
     // aqui de forma honesta (seria checar a tabela fake). Quem garante é o índice único
-    // `users_email_key` da migration; ver LOG-RED-GREEN-REFACTOR-3.md.
+    // `users_email_key` da migration; ver docs/logs/LOG-RED-GREEN-REFACTOR-3.md.
   });
 });
 

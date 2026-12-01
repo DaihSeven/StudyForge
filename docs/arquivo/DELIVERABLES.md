@@ -287,9 +287,9 @@ Os 3 cenários de `docs/specs/s5-identity-repositories.md` viraram um teste cada
 
 | Cenário (nome do teste) | RED | GREEN | REFACTOR | Log |
 |---|---|---|---|---|
-| Scenario 1: Encontrar User existente por email (Caso Feliz) | `4a5d0fb` | `3755b89` | `d71dbaf` | [LOG-RED-GREEN-REFACTOR-1.md](LOG-RED-GREEN-REFACTOR-1.md) |
-| Scenario 2: Validação falha — Email não encontrado | `c765246` | `6aaee5e` | `67cba5f` | [LOG-RED-GREEN-REFACTOR-2.md](LOG-RED-GREEN-REFACTOR-2.md) |
-| Scenario 3: SaveUser falha — Email duplicado (Edge Case) | `a8ebb3d` | `fe699d0` | `2ae294e` | [LOG-RED-GREEN-REFACTOR-3.md](LOG-RED-GREEN-REFACTOR-3.md) |
+| Scenario 1: Encontrar User existente por email (Caso Feliz) | `4a5d0fb` | `3755b89` | `d71dbaf` | [LOG-RED-GREEN-REFACTOR-1.md](../logs/LOG-RED-GREEN-REFACTOR-1.md) |
+| Scenario 2: Validação falha — Email não encontrado | `c765246` | `6aaee5e` | `67cba5f` | [LOG-RED-GREEN-REFACTOR-2.md](../logs/LOG-RED-GREEN-REFACTOR-2.md) |
+| Scenario 3: SaveUser falha — Email duplicado (Edge Case) | `a8ebb3d` | `fe699d0` | `2ae294e` | [LOG-RED-GREEN-REFACTOR-3.md](../logs/LOG-RED-GREEN-REFACTOR-3.md) |
 
 - **Evidência de CI:** [checks do PR #2, com os 3 cenários BDD e CI verde](docs/evidencias/semana8-pr2-checks.png).
 
