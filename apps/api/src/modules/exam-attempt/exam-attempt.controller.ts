@@ -5,21 +5,26 @@ import {
   GetExamAttemptResultUseCase,
   GetExamAttemptUseCase,
   SelectAnswerUseCase,
-  StartExamAttemptUseCase,
+  shortagesOf,
+  StartGeneralExamUseCase,
 } from '@studyforge/quiz/application';
 import {
   ConfirmAnswerRequestSchema,
   SelectAnswerRequestSchema,
-  StartExamAttemptRequestSchema,
+  StartGeneralExamRequestSchema,
   type ConfirmAnswerRequest,
   type SelectAnswerRequest,
-  type StartExamAttemptRequest,
+  type StartGeneralExamRequest,
 } from '@studyforge/shared/contracts';
 import type { Result } from '@studyforge/shared/domain';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe';
 
-/** Erros que dizem "o estado da tentativa não permite isso agora" viram 409; id inexistente ou de outro aluno vira 404; o resto é 400. */
+/**
+ * Erros que dizem "o estado da tentativa (ou do banco) não permite isso agora" viram 409; id de tentativa ou certificação inexistente vira 404;
+ * o resto é 400.
+ */
 const CONFLICT_CODES = new Set([
+  'INSUFFICIENT_DOMAIN_QUESTIONS',
   'ATTEMPT_FINISHED',
   'ATTEMPT_NOT_FINISHED',
   'DEADLINE_PASSED',
@@ -32,7 +37,7 @@ const CONFLICT_CODES = new Set([
 ]);
 
 function statusFor(code: string): HttpStatus {
-  if (code === 'ATTEMPT_NOT_FOUND') {
+  if (code === 'ATTEMPT_NOT_FOUND' || code === 'CERTIFICATION_NOT_FOUND') {
     return HttpStatus.NOT_FOUND;
   }
   return CONFLICT_CODES.has(code) ? HttpStatus.CONFLICT : HttpStatus.BAD_REQUEST;
@@ -41,7 +46,9 @@ function statusFor(code: string): HttpStatus {
 /** Erro de domínio -> HTTP com o `code` estável. Sem regra de negócio: só traduz. */
 function unwrap<T>(result: Result<T, { code: string; message: string }>): T {
   if (result.isErr()) {
-    throw new HttpException({ code: result.error.code, message: result.error.message }, statusFor(result.error.code));
+    // Na recusa por falta de questões, a resposta traz TODOS os domínios que faltam, cada um com a sua falta (a tela monta o texto).
+    const shortages = shortagesOf(result.error);
+    throw new HttpException({ code: result.error.code, message: result.error.message, ...(shortages ? { shortages } : {}) }, statusFor(result.error.code));
   }
   return result.value;
 }
@@ -54,7 +61,7 @@ function unwrap<T>(result: Result<T, { code: string; message: string }>): T {
 @Controller('exam-attempts')
 export class ExamAttemptController {
   constructor(
-    private readonly start: StartExamAttemptUseCase,
+    private readonly start: StartGeneralExamUseCase,
     private readonly get: GetExamAttemptUseCase,
     private readonly select: SelectAnswerUseCase,
     private readonly confirm: ConfirmAnswerUseCase,
@@ -63,7 +70,7 @@ export class ExamAttemptController {
   ) {}
 
   @Post()
-  async create(@Body(new ZodValidationPipe(StartExamAttemptRequestSchema)) body: StartExamAttemptRequest) {
+  async create(@Body(new ZodValidationPipe(StartGeneralExamRequestSchema)) body: StartGeneralExamRequest) {
     return unwrap(await this.start.execute(body));
   }
 
