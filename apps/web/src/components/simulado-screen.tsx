@@ -1,11 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import type { AttemptProgress, ExamAttemptResult, ExamAttemptView, ExamMode, QuestionFeedback } from '@studyforge/shared/contracts';
+import type { AttemptProgress, DomainShortage, ExamAttemptResult, ExamAttemptView, QuestionFeedback, StartGeneralExamRequest } from '@studyforge/shared/contracts';
+import { createCertificationsClient } from '../lib/certifications-client';
 import { createExamAttemptClient, type ApiResult } from '../lib/exam-attempt-client';
+import { ExamSetup } from './exam-setup';
 import { ExamTimer } from './exam-timer';
-import { FictitiousNotice } from './fictitious-notice';
-import { ModePicker } from './mode-picker';
 import { QuestionNavigator } from './question-navigator';
 import { QuestionView } from './question-view';
 import { ResultView } from './result-view';
@@ -19,9 +19,14 @@ interface SimuladoScreenProps {
   readonly tickMs?: number;
 }
 
-type Phase = 'MODE' | 'ANSWERING' | 'RESULT';
+type Phase = 'SETUP' | 'ANSWERING' | 'RESULT';
 
 const plural = (count: number, one: string, many: string) => (count === 1 ? one : many);
+
+/** Texto da recusa quando o banco não tem questões suficientes: uma linha por domínio que falta, cada um com a sua falta. */
+function shortageSummary(size: number, shortages: readonly DomainShortage[]): string {
+  return `O simulado de ${size} questões não pode ser montado agora: o banco ainda não tem questões suficientes em ${shortages.length} ${plural(shortages.length, 'domínio', 'domínios')}.`;
+}
 
 /**
  * Estado de tela e composição. NENHUMA regra de simulado vive aqui: a tentativa mora no servidor (quiz) e a tela só envia
@@ -31,10 +36,11 @@ const plural = (count: number, one: string, many: string) => (count === 1 ? one 
 export function SimuladoScreen({ fetchImpl, tickMs = 1000 }: SimuladoScreenProps) {
   const ids = useId();
   const client = useMemo(() => createExamAttemptClient(fetchImpl), [fetchImpl]);
-  const [phase, setPhase] = useState<Phase>('MODE');
-  const [chosenMode, setChosenMode] = useState<ExamMode>('STUDY');
+  const certificationsClient = useMemo(() => createCertificationsClient(fetchImpl), [fetchImpl]);
+  const [phase, setPhase] = useState<Phase>('SETUP');
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [shortages, setShortages] = useState<{ readonly size: number; readonly items: readonly DomainShortage[] } | null>(null);
   const [view, setView] = useState<ExamAttemptView | null>(null);
   const [progress, setProgress] = useState<AttemptProgress | null>(null);
   const [receivedAt, setReceivedAt] = useState(0);
@@ -103,13 +109,18 @@ export function SimuladoScreen({ fetchImpl, tickMs = 1000 }: SimuladoScreenProps
   const finishRef = useRef(finish);
   finishRef.current = finish;
 
-  async function start() {
+  async function start(request: StartGeneralExamRequest) {
     setStarting(true);
     setError(null);
-    const response = await client.start(chosenMode);
+    setShortages(null);
+    const response = await client.start(request);
     setStarting(false);
     if (!response.ok) {
-      setError(response.message);
+      if (response.shortages) {
+        setShortages({ size: request.size, items: response.shortages });
+      } else {
+        setError(response.message);
+      }
       return;
     }
     setView(response.data);
@@ -148,7 +159,8 @@ export function SimuladoScreen({ fetchImpl, tickMs = 1000 }: SimuladoScreenProps
   }
 
   function restart() {
-    setPhase('MODE');
+    setPhase('SETUP');
+    setShortages(null);
     setView(null);
     setProgress(null);
     setResult(null);
@@ -204,8 +216,7 @@ export function SimuladoScreen({ fetchImpl, tickMs = 1000 }: SimuladoScreenProps
       <section className={styles.band}>
         <div className={styles.bandInner}>
           <h1 className={styles.h1}>Simulado</h1>
-          <p className={styles.intro}>Responda no modo estudo ou no modo prova. Ao recarregar a página, o simulado recomeça.</p>
-          <FictitiousNotice />
+          <p className={styles.intro}>Escolha a certificação, o tamanho e o modo (estudo ou prova). As questões são sorteadas do banco a cada tentativa. Ao recarregar a página, o simulado recomeça.</p>
         </div>
       </section>
 
@@ -216,7 +227,19 @@ export function SimuladoScreen({ fetchImpl, tickMs = 1000 }: SimuladoScreenProps
           </p>
         )}
 
-        {phase === 'MODE' && <ModePicker mode={chosenMode} busy={starting} onModeChange={setChosenMode} onStart={() => void start()} headingRef={headingRef} />}
+        {shortages && (
+          <div role="alert" className={styles.error}>
+            <p>{shortageSummary(shortages.size, shortages.items)}</p>
+            <ul>
+              {shortages.items.map((item) => (
+                <li key={item.domainId}>{`${item.domainName}: faltam ${item.missing} ${plural(item.missing, 'questão', 'questões')} (há ${item.available}, são necessárias ${item.quota}).`}</li>
+              ))}
+            </ul>
+            <p>Escolha outro tamanho ou outra certificação, ou peça ao admin para completar o banco.</p>
+          </div>
+        )}
+
+        {phase === 'SETUP' && <ExamSetup client={certificationsClient} busy={starting} onStart={(request) => void start(request)} headingRef={headingRef} />}
 
         {phase === 'ANSWERING' && view && progress && question && (
           <>

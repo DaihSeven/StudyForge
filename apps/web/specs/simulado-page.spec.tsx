@@ -10,7 +10,7 @@ describe('/simulado', () => {
     expect(screen.getByRole('link', { name: 'Simulados' }).getAttribute('aria-current')).toBe('page');
     expect(screen.getByRole('main')).toBeTruthy();
     expect(screen.getByRole('heading', { level: 1, name: 'Simulado' })).toBeTruthy();
-    expect(screen.getByRole('heading', { level: 2, name: 'Escolha o modo' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 2, name: 'Monte o simulado' })).toBeTruthy();
   });
 
   it('sets the page title', () => {
