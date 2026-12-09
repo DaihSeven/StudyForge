@@ -104,6 +104,10 @@ jobs:
       - name: Aplicar migrations
         run: npx prisma migrate deploy
       - name: Testes de integração
+        # Trava: os testes de integração só rodam com INTEGRATION_DB=true (ver jest.integration-gate.js).
+        # Aqui o banco é o service container descartável acima, nunca o de desenvolvimento ou demo.
+        env:
+          INTEGRATION_DB: "true"
         run: npx nx run-many -t test-integration --output-style=static
 
   audit:
