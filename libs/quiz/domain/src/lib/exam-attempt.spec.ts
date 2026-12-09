@@ -281,3 +281,90 @@ describe('ExamAttempt — tentativa finalizada não muda (REGRAS_DO_PRODUTO, se�
     }).toThrow();
   });
 });
+
+describe('ExamAttempt.restore — reidratar uma tentativa gravada (sem mudar nenhum comportamento)', () => {
+  const restoreCode = (state: Parameters<typeof ExamAttempt.restore>[0]) => errorCode(ExamAttempt.restore(state));
+  const withChanges = (attempt: ExamAttempt, changes: Record<string, unknown>) => ({ ...attempt.state, ...changes }) as Parameters<typeof ExamAttempt.restore>[0];
+
+  it.each([
+    ['a new study attempt', () => start('STUDY')],
+    ['a study attempt halfway', () => studyThrough(start('STUDY'), 3)],
+    ['a new exam attempt', () => start('EXAM')],
+    ['an exam attempt with answers', () => start('EXAM').select(ids[0], 'A', T0).getOrThrow().select(ids[1], 'B', T0).getOrThrow()],
+    ['a finished exam attempt', () => start('EXAM').finish(T0 + 1).getOrThrow()],
+    ['an exam finished by timeout', () => start('EXAM').settle(T0 + 100 * MIN)],
+    ['a finished study attempt', () => studyThrough(start('STUDY'), 25).finish(T0).getOrThrow()],
+    ['a mentor attempt', () => start('STUDY', mentor)],
+  ])('restores %s with the very same state', (_name, build) => {
+    const original = build();
+    const restored = ExamAttempt.restore(original.state).getOrThrow();
+    expect(restored.state).toEqual(original.state);
+    expect(restored.isFinished).toBe(original.isFinished);
+    expect(restored.currentQuestionIndex).toBe(original.currentQuestionIndex);
+  });
+
+  it('a restored open attempt keeps working exactly like the original', () => {
+    const restored = ExamAttempt.restore(start('EXAM').select(ids[0], 'A', T0).getOrThrow().state).getOrThrow();
+    expect(restored.select(ids[1], 'A', T0 + 1).getOrThrow().state.answers).toMatchObject({ [ids[0]]: ['A'], [ids[1]]: ['A'] });
+    expect(restored.finish(T0 + 1).getOrThrow().outcome().isOk()).toBe(true);
+  });
+
+  it('a restored finished attempt still cannot change (REGRAS 10)', () => {
+    const restored = ExamAttempt.restore(start('EXAM').finish(T0).getOrThrow().state).getOrThrow();
+    expect(errorCode(restored.select(ids[0], 'A', T0))).toBe('ATTEMPT_FINISHED');
+    expect(errorCode(restored.finish(T0))).toBe('ATTEMPT_FINISHED');
+  });
+
+  it('restoring does not mutate nor share the given state', () => {
+    const state = start('EXAM').state;
+    const restored = ExamAttempt.restore({ ...state, answers: { [ids[0]]: ['A'] } }).getOrThrow();
+    expect(state.answers).toEqual({});
+    expect(() => {
+      (restored.state.answers as Record<string, string[]>)[ids[0]] = ['B'];
+    }).toThrow();
+  });
+
+  describe('refuses a state that could not have come from the aggregate', () => {
+    it('owner: general with an organization, mentor without one, missing student', () => {
+      expect(restoreCode(withChanges(start('STUDY'), { owner: { kind: 'GENERAL', studentId: student, organizationId: OrganizationId.create('org-1') } }))).toBe('GENERAL_ATTEMPT_WITH_ORGANIZATION');
+      expect(restoreCode(withChanges(start('STUDY'), { owner: { kind: 'MENTOR', studentId: student } }))).toBe('ORGANIZATION_REQUIRED');
+      expect(restoreCode(withChanges(start('STUDY'), { owner: { kind: 'GENERAL' } }))).toBe('STUDENT_REQUIRED');
+    });
+    it('mode and times', () => {
+      expect(restoreCode(withChanges(start('STUDY'), { mode: 'OTHER' }))).toBe('INVALID_MODE');
+      expect(restoreCode(withChanges(start('STUDY'), { startedAt: Number.NaN }))).toBe('INVALID_TIME');
+    });
+    it('deadline only in the exam mode', () => {
+      expect(restoreCode(withChanges(start('EXAM'), { deadlineAt: null }))).toBe('INVALID_ATTEMPT_STATE');
+      expect(restoreCode(withChanges(start('STUDY'), { deadlineAt: T0 + MIN }))).toBe('INVALID_ATTEMPT_STATE');
+    });
+    it('finish data must be both present or both absent, and finishedBy must be known', () => {
+      expect(restoreCode(withChanges(start('EXAM'), { finishedAt: T0, finishedBy: null }))).toBe('INVALID_ATTEMPT_STATE');
+      expect(restoreCode(withChanges(start('EXAM'), { finishedAt: null, finishedBy: 'USER' }))).toBe('INVALID_ATTEMPT_STATE');
+      expect(restoreCode(withChanges(start('EXAM'), { finishedAt: T0, finishedBy: 'ROBOT' }))).toBe('INVALID_ATTEMPT_STATE');
+    });
+    it('the guide version and the duration must match the snapshot of the profile', () => {
+      expect(restoreCode(withChanges(start('STUDY'), { guideVersion: 'outra' }))).toBe('INVALID_ATTEMPT_STATE');
+      expect(restoreCode(withChanges(start('STUDY'), { durationMinutes: 1 }))).toBe('INVALID_ATTEMPT_STATE');
+    });
+    it('the questions must still compose a valid exam for the profile', () => {
+      expect(restoreCode(withChanges(start('STUDY'), { questions: [] }))).toBe('EMPTY_EXAM');
+      expect(restoreCode(withChanges(start('STUDY'), { questions: questions.slice(0, 24) }))).toBe('SIZE_NOT_OFFERED');
+    });
+    it('answers only for questions and letters of the snapshot, within the number of correct answers', () => {
+      expect(restoreCode(withChanges(start('EXAM'), { answers: { inexistente: ['A'] } }))).toBe('UNKNOWN_QUESTION');
+      expect(restoreCode(withChanges(start('EXAM'), { answers: { [ids[0]]: ['Z'] } }))).toBe('UNKNOWN_LETTER');
+      expect(restoreCode(withChanges(start('EXAM'), { answers: { [ids[0]]: ['A', 'B'] } }))).toBe('INVALID_ATTEMPT_STATE');
+    });
+    it('confirmed only in study mode and always the first questions in order, with their answer complete', () => {
+      expect(restoreCode(withChanges(start('EXAM'), { confirmed: [ids[0]] }))).toBe('INVALID_ATTEMPT_STATE');
+      const studied = studyThrough(start('STUDY'), 2);
+      expect(restoreCode(withChanges(studied, { confirmed: [ids[1], ids[0]] }))).toBe('INVALID_ATTEMPT_STATE');
+      expect(restoreCode(withChanges(studied, { confirmed: [ids[0], ids[0]] }))).toBe('INVALID_ATTEMPT_STATE');
+      expect(restoreCode(withChanges(studied, { answers: {} }))).toBe('INVALID_ATTEMPT_STATE');
+    });
+    it('a finished study attempt must have every question confirmed', () => {
+      expect(restoreCode(withChanges(start('STUDY'), { finishedAt: T0, finishedBy: 'USER' }))).toBe('INVALID_ATTEMPT_STATE');
+    });
+  });
+});

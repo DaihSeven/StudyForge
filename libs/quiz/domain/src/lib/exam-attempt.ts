@@ -127,6 +127,28 @@ export class ExamAttempt {
     );
   }
 
+  /**
+   * Reidrata uma tentativa que já foi gravada (início, respostas, finalizada ou não). Não recalcula nada que `start` decide
+   * (prazo, duração, hora): usa o estado dado, mas recusa o que o agregado nunca produziria. Não muda nenhuma outra operação:
+   * depois de restaurada, a tentativa se comporta igual à original (inclusive finalizada, que continua sem poder mudar).
+   */
+  static restore(state: AttemptState): Result<ExamAttempt, InvalidExamError> {
+    const failure = validateRestorable(state);
+    if (failure) {
+      return err(failure);
+    }
+    return ok(
+      new ExamAttempt(
+        Object.freeze({
+          ...state,
+          questions: Object.freeze([...state.questions]),
+          answers: Object.freeze(Object.fromEntries(Object.entries(state.answers).map(([questionId, letters]) => [questionId, Object.freeze([...letters])]))),
+          confirmed: Object.freeze([...state.confirmed]),
+        }),
+      ),
+    );
+  }
+
   get id(): EntityId {
     return this.state.id;
   }
@@ -298,4 +320,70 @@ function validateOwner(owner: AttemptOwner): InvalidExamError | null {
     return organizationId === undefined ? null : new InvalidExamError('GENERAL_ATTEMPT_WITH_ORGANIZATION', 'A general exam attempt belongs to the student and has no organization.');
   }
   return new InvalidExamError('INVALID_MODE', 'Unknown attempt owner kind.');
+}
+
+const invalidState = (message: string, details: Record<string, string | number> = {}) => new InvalidExamError('INVALID_ATTEMPT_STATE', message, details);
+
+/** Confere um estado gravado contra as invariantes do agregado (as mesmas que `start`, `select`, `confirm` e `finish` garantem). */
+function validateRestorable(state: AttemptState): InvalidExamError | null {
+  const ownerFailure = validateOwner(state.owner);
+  if (ownerFailure) {
+    return ownerFailure;
+  }
+  if (state.mode !== 'STUDY' && state.mode !== 'EXAM') {
+    return new InvalidExamError('INVALID_MODE', `Mode must be STUDY or EXAM, got "${String(state.mode)}".`);
+  }
+  if (!Number.isFinite(state.startedAt) || (state.deadlineAt !== null && !Number.isFinite(state.deadlineAt)) || (state.finishedAt !== null && !Number.isFinite(state.finishedAt))) {
+    return new InvalidExamError('INVALID_TIME', 'Stored times must be finite numbers of milliseconds.');
+  }
+  const composition = checkExamComposition(state.profile, state.questions, state.owner.kind);
+  if (composition.isErr()) {
+    return composition.error;
+  }
+  if (state.guideVersion !== state.profile.props.guideVersion) {
+    return invalidState('The attempt guide version must be the one of its profile snapshot.');
+  }
+  const duration = examDurationMinutes(state.profile.props.durationMinutes, state.questions.length, state.profile.props.totalQuestions);
+  if (duration.isErr() || duration.value !== state.durationMinutes) {
+    return invalidState('The attempt duration does not match its profile snapshot.');
+  }
+  if ((state.mode === 'EXAM') !== (state.deadlineAt !== null)) {
+    return invalidState('Only the exam mode has a deadline.');
+  }
+  const finished = state.finishedAt !== null || state.finishedBy !== null;
+  if (finished && (state.finishedAt === null || (state.finishedBy !== 'USER' && state.finishedBy !== 'TIMEOUT'))) {
+    return invalidState('A finished attempt needs both the finish time and who finished it (USER or TIMEOUT).');
+  }
+  return validateRestorableAnswers(state, finished);
+}
+
+function validateRestorableAnswers(state: AttemptState, finished: boolean): InvalidExamError | null {
+  const byId = new Map(state.questions.map((question) => [question.props.id, question]));
+  for (const [questionId, letters] of Object.entries(state.answers)) {
+    const question = byId.get(questionId);
+    if (!question) {
+      return new InvalidExamError('UNKNOWN_QUESTION', `Question "${questionId}" is not part of this attempt.`, { questionId });
+    }
+    if (letters.some((letter) => !question.props.alternatives.some((alternative) => alternative.letter === letter))) {
+      return new InvalidExamError('UNKNOWN_LETTER', `An answer of question "${questionId}" uses a letter that does not exist.`, { questionId });
+    }
+    if (new Set(letters).size !== letters.length || letters.length > question.props.format.correct) {
+      return invalidState(`The answer of question "${questionId}" repeats a letter or has more letters than correct answers.`, { questionId });
+    }
+  }
+  if (state.mode === 'EXAM') {
+    return state.confirmed.length === 0 ? null : invalidState('Only the study mode confirms answers.');
+  }
+  const inOrder = state.confirmed.length <= state.questions.length && state.confirmed.every((questionId, index) => state.questions[index].props.id === questionId);
+  if (!inOrder) {
+    return invalidState('Confirmed questions must be the first questions of the attempt, in order, with no repetition.');
+  }
+  const incomplete = state.confirmed.find((questionId) => (state.answers[questionId]?.length ?? 0) !== byId.get(questionId)?.props.format.correct);
+  if (incomplete !== undefined) {
+    return invalidState(`Question "${incomplete}" was confirmed without its full answer.`, { questionId: incomplete });
+  }
+  if (finished && state.confirmed.length < state.questions.length) {
+    return invalidState('A finished study attempt must have every question confirmed.');
+  }
+  return null;
 }
