@@ -88,3 +88,50 @@ model QuestionBankAlternative {
   @@id([questionId, letter])
   @@map("question_bank_alternatives")
 }
+
+// Tentativas de simulado (REGRAS_DO_PRODUTO, seções 5, 8, 10 e 11). Substitui o armazenamento em memória.
+// Dois tipos de dono, nunca um organizationId "opcional": GENERAL (pertence ao aluno, organizationId NULL) e MENTOR
+// (organizationId obrigatório). A regra é garantida no banco por CHECK na migration (o Prisma não modela CHECK).
+// profileSnapshot e questionsSnapshot guardam o perfil e as questões como estavam na tentativa: sem FK para o banco geral,
+// então editar ou apagar uma questão do banco nunca muda um resultado antigo. guideVersion = versão do guia/perfil da tentativa.
+// studentId SEM FK para users por enquanto (o aluno de demonstração não é um User): a FK com ON DELETE CASCADE entra com o Marco 3.2.
+// Tentativa finalizada (finishedAt preenchido) não é alterada pelo repositório.
+enum AttemptOwnerKind {
+  GENERAL
+  MENTOR
+}
+
+enum ExamAttemptMode {
+  STUDY
+  EXAM
+}
+
+enum ExamAttemptFinishedBy {
+  USER
+  TIMEOUT
+}
+
+model ExamAttemptRecord {
+  id                String                 @id
+  ownerKind         AttemptOwnerKind
+  studentId         String
+  organizationId    String?
+  certificationCode String
+  guideVersion      String
+  mode              ExamAttemptMode
+  durationMinutes   Int
+  startedAt         DateTime
+  deadlineAt        DateTime?
+  finishedAt        DateTime?
+  finishedBy        ExamAttemptFinishedBy?
+  answers           Json
+  confirmed         Json
+  profileSnapshot   Json
+  questionsSnapshot Json
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
+
+  @@index([studentId, certificationCode])
+  @@index([organizationId])
+  @@map("exam_attempts")
+}
