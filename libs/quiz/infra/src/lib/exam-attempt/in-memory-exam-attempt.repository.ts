@@ -1,17 +1,25 @@
 import { Injectable } from '@nestjs/common';
+import { AttemptAlreadyFinishedError, type ExamAttemptRepository } from '@studyforge/quiz/application';
 import type { ExamAttempt } from '@studyforge/quiz/domain';
-import type { ExamAttemptRepository } from '@studyforge/quiz/application';
 import type { EntityId } from '@studyforge/shared/domain';
+import { isDeepStrictEqual } from 'node:util';
 
 /**
- * Tentativas em memória do processo da API. TEMPORÁRIO: reiniciar a API perde as tentativas. Sai quando
- * houver persistência (Prisma) das tentativas, em fatia própria.
+ * Tentativas em memória. SÓ PARA TESTES (como o `InMemoryQuestionBank`): nenhum módulo a liga. Em produção, as tentativas
+ * são do `PrismaExamAttemptRepository` e sobrevivem a reiniciar a API. Cumpre o mesmo contrato do repositório real.
  */
 @Injectable()
 export class InMemoryExamAttemptRepository implements ExamAttemptRepository {
   private readonly attempts = new Map<string, ExamAttempt>();
 
   async save(attempt: ExamAttempt): Promise<void> {
+    const stored = this.attempts.get(attempt.id.value);
+    if (stored?.isFinished) {
+      if (attempt.isFinished && isDeepStrictEqual(stored.state, attempt.state)) {
+        return;
+      }
+      throw new AttemptAlreadyFinishedError(attempt.id.value);
+    }
     this.attempts.set(attempt.id.value, attempt);
   }
 
@@ -21,5 +29,11 @@ export class InMemoryExamAttemptRepository implements ExamAttemptRepository {
 
   async listByStudent(studentId: string): Promise<readonly ExamAttempt[]> {
     return [...this.attempts.values()].filter((attempt) => attempt.state.owner.studentId.value === studentId);
+  }
+
+  async deleteByStudent(studentId: string): Promise<number> {
+    const ids = [...this.attempts.values()].filter((attempt) => attempt.state.owner.studentId.value === studentId).map((attempt) => attempt.id.value);
+    ids.forEach((id) => this.attempts.delete(id));
+    return ids.length;
   }
 }
