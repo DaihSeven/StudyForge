@@ -13,7 +13,8 @@ import {
   SelectAnswerUseCase,
   StartGeneralExamUseCase,
 } from '@studyforge/quiz/application';
-import { InMemoryExamAttemptRepository } from './exam-attempt/in-memory-exam-attempt.repository';
+import { PrismaExamAttemptRepository } from './exam-attempt/prisma-exam-attempt.repository';
+import { PrismaModule } from '@studyforge/shared/prisma';
 import { CertificationInfraModule } from './guide/certification-infra.module';
 import { AttemptHistorySeenQuestions } from './question-bank/attempt-history-seen-questions';
 import { QuestionBankInfraModule } from './question-bank/question-bank-infra.module';
@@ -25,12 +26,13 @@ import { UuidAttemptIdGenerator } from './runtime/uuid-attempt-id-generator.adap
 /**
  * Wiring do contexto quiz: liga os ports de application às implementações da infra e expõe os use cases para a api.
  * O banco geral é o Prisma/PostgreSQL (QuestionBankInfraModule) e os guias vêm do roteador (CertificationInfraModule).
- * Ainda provisórios: tentativas em memória (o "visto" vem delas) e aluno de demonstração (até o Marco 3.2).
+ * As tentativas são do Prisma/PostgreSQL (`PrismaExamAttemptRepository`): reiniciar a API não as perde nem zera o "visto", que vem delas.
+ * Ainda provisório: aluno de demonstração (até o Marco 3.2).
  */
 @Module({
-  imports: [QuestionBankInfraModule, CertificationInfraModule],
+  imports: [PrismaModule, QuestionBankInfraModule, CertificationInfraModule],
   providers: [
-    { provide: EXAM_ATTEMPT_REPOSITORY_TOKEN, useClass: InMemoryExamAttemptRepository },
+    { provide: EXAM_ATTEMPT_REPOSITORY_TOKEN, useClass: PrismaExamAttemptRepository },
     { provide: ATTEMPT_ID_GENERATOR_TOKEN, useClass: UuidAttemptIdGenerator },
     { provide: EXAM_CLOCK_TOKEN, useClass: SystemExamClock },
     { provide: DEMO_STUDENT_ENV_TOKEN, useFactory: () => process.env },

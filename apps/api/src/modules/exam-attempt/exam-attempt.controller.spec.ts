@@ -1,7 +1,7 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { DEMO_STUDENT_ENV_TOKEN, GUIDES_DIR_TOKEN, InMemoryQuestionBank } from '@studyforge/quiz/infra';
-import { QUESTION_BANK_TOKEN, type BankQuestion } from '@studyforge/quiz/application';
+import { DEMO_STUDENT_ENV_TOKEN, GUIDES_DIR_TOKEN, InMemoryExamAttemptRepository, InMemoryQuestionBank } from '@studyforge/quiz/infra';
+import { EXAM_ATTEMPT_REPOSITORY_TOKEN, QUESTION_BANK_TOKEN, type BankQuestion } from '@studyforge/quiz/application';
 import { ExamAttemptResultSchema, ExamAttemptViewSchema, DomainShortageSchema } from '@studyforge/shared/contracts';
 import { PrismaService } from '@studyforge/shared/prisma';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
@@ -70,7 +70,7 @@ const bankOf = (counts: Record<string, number>): BankQuestion[] =>
     })),
   );
 
-/** Testes por HTTP de verdade (porta efêmera, guia e banco fictícios, tentativas em memória): sem mocks dos use cases. */
+/** Testes por HTTP de verdade (porta efêmera, guia e banco fictícios, tentativas em memória só nos testes): sem mocks dos use cases. */
 /** O JSON das respostas: campos usados nos testes, todos opcionais. */
 type Body = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any -- corpo de resposta heterogêneo nos testes
 
@@ -85,6 +85,8 @@ async function startApp(guidesDir: string, questions: BankQuestion[], env: Recor
     .useValue({})
     .overrideProvider(QUESTION_BANK_TOKEN)
     .useValue(new InMemoryQuestionBank(questions))
+    .overrideProvider(EXAM_ATTEMPT_REPOSITORY_TOKEN)
+    .useValue(new InMemoryExamAttemptRepository())
     .compile();
   const app = moduleRef.createNestApplication();
   app.setGlobalPrefix('api');
