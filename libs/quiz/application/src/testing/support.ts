@@ -92,6 +92,11 @@ export class InMemoryAttempts implements ExamAttemptRepository {
   async listByStudent(studentId: string): Promise<readonly ExamAttempt[]> {
     return [...this.items.values()].filter((attempt) => attempt.state.owner.studentId.value === studentId);
   }
+  async deleteByStudent(studentId: string): Promise<number> {
+    const ids = [...this.items.values()].filter((attempt) => attempt.state.owner.studentId.value === studentId).map((attempt) => attempt.id.value);
+    ids.forEach((id) => this.items.delete(id));
+    return ids.length;
+  }
 }
 
 /** Aleatoriedade FICTÍCIA e determinística (LCG): mesma semente, mesmo sorteio. */

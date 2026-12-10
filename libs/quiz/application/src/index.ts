@@ -1,3 +1,4 @@
+export * from './lib/errors/attempt-already-finished.error';
 export * from './lib/errors/attempt-not-found.error';
 export * from './lib/ports/attempt-id-generator.port';
 export * from './lib/ports/current-student.port';

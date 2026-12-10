@@ -4,7 +4,7 @@ import { normalizeCertificationCode } from '@studyforge/quiz/domain';
 
 /**
  * "Viu" = a questão está no snapshot de alguma tentativa iniciada do aluno, na certificação pedida (finalizada ou não: iniciar já a expôs).
- * Lê as tentativas pelo repositório; enquanto elas são em memória, reiniciar a API zera o "visto". Quando forem persistidas, esta classe não muda.
+ * Lê as tentativas pelo repositório. Como elas são persistidas (Prisma), o "visto" dura além de um restart da API.
  */
 @Injectable()
 export class AttemptHistorySeenQuestions implements SeenQuestions {

@@ -5,6 +5,8 @@ module.exports = {
   testEnvironment: 'node',
   testMatch: ['<rootDir>/src/**/*.integration.spec.ts'],
   setupFiles: ['dotenv/config'],
+  // Trava: só roda com INTEGRATION_DB=true (ver jest.integration-gate.js na raiz).
+  setupFilesAfterEnv: ['<rootDir>/../../../jest.integration-gate.js'],
   transform: {
     '^.+\\.[tj]s$': ['ts-jest', { tsconfig: '<rootDir>/tsconfig.spec.json' }]
   },

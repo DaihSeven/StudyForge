@@ -1,10 +1,12 @@
 import { Test } from '@nestjs/testing';
-import { ConfirmAnswerUseCase, FinishExamAttemptUseCase, QUESTION_BANK_TOKEN, SelectAnswerUseCase, StartGeneralExamUseCase } from '@studyforge/quiz/application';
+import { ConfirmAnswerUseCase, EXAM_ATTEMPT_REPOSITORY_TOKEN, FinishExamAttemptUseCase, GetExamAttemptUseCase, QUESTION_BANK_TOKEN, SelectAnswerUseCase, StartGeneralExamUseCase } from '@studyforge/quiz/application';
 import { PrismaService } from '@studyforge/shared/prisma';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { bankQuestion } from '../testing/exam-fixtures';
+import { InMemoryExamAttemptRepository } from './exam-attempt/in-memory-exam-attempt.repository';
+import { PrismaExamAttemptRepository } from './exam-attempt/prisma-exam-attempt.repository';
 import { GUIDES_DIR_TOKEN } from './guide/certification-infra.module';
 import { InMemoryQuestionBank } from './question-bank/in-memory-question-bank';
 import { DEMO_STUDENT_ENV_TOKEN } from './runtime/demo-current-student.adapter';
@@ -62,8 +64,11 @@ describe('QuizInfraModule: wiring ponta a ponta com guia e banco fictícios', ()
     await rm(dir, { recursive: true, force: true });
   });
 
-  async function build(questions = ['a-D1', 'b-D1', 'c-D2', 'd-D2'].map((id) => bankQuestion(id, id.split('-')[1]))) {
-    return Test.createTestingModule({ imports: [QuizInfraModule] })
+  const fourQuestions = () => ['a-D1', 'b-D1', 'c-D2', 'd-D2'].map((id) => bankQuestion(id, id.split('-')[1]));
+
+  /** `attempts` troca o repositório das tentativas por um em memória (o real é o Prisma, que só o teste de integração do CI exercita); `null` mantém o real. */
+  async function build(questions = fourQuestions(), attempts: InMemoryExamAttemptRepository | null = new InMemoryExamAttemptRepository()) {
+    const testing = Test.createTestingModule({ imports: [QuizInfraModule] })
       .overrideProvider(DEMO_STUDENT_ENV_TOKEN)
       .useValue({ DEMO_STUDENT_ID: 'aluno-demo' })
       .overrideProvider(GUIDES_DIR_TOKEN)
@@ -71,9 +76,26 @@ describe('QuizInfraModule: wiring ponta a ponta com guia e banco fictícios', ()
       .overrideProvider(PrismaService)
       .useValue({})
       .overrideProvider(QUESTION_BANK_TOKEN)
-      .useValue(new InMemoryQuestionBank(questions))
-      .compile();
+      .useValue(new InMemoryQuestionBank(questions));
+    return (attempts ? testing.overrideProvider(EXAM_ATTEMPT_REPOSITORY_TOKEN).useValue(attempts) : testing).compile();
   }
+
+  it('wires the attempts to the Prisma repository (not to memory): a restart no longer loses them', async () => {
+    const moduleRef = await build(fourQuestions(), null);
+    expect(moduleRef.get(EXAM_ATTEMPT_REPOSITORY_TOKEN)).toBeInstanceOf(PrismaExamAttemptRepository);
+  });
+
+  it('after a restart of the module over the same storage, the attempt is still there and the "seen" questions are remembered', async () => {
+    const storage = new InMemoryExamAttemptRepository();
+    const first = await build(fourQuestions(), storage);
+    const view = (await first.get(StartGeneralExamUseCase).execute({ certificationCode: 'FIC-01', size: 4, mode: 'STUDY' })).getOrThrow();
+    await first.close();
+
+    const restarted = await build(fourQuestions(), storage);
+    const again = (await restarted.get(GetExamAttemptUseCase).execute({ attemptId: view.attemptId })).getOrThrow();
+    expect(again.questions.map((question) => question.id)).toEqual(view.questions.map((question) => question.id));
+    expect(again.guideVersion).toBe(view.guideVersion);
+  });
 
   it('starts, answers, confirms and finishes a study attempt through the real adapters', async () => {
     const moduleRef = await build();
